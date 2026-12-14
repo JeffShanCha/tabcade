@@ -90,6 +90,7 @@
 - [ ] Partidas reais dos 26 jogos novos da Playgama (só conferido: página e `/export/game/<slug>` com status 200, capas e uma amostra abrindo no player).
 - [ ] Tabword e Daily 2048 em celular real (testados a 372 px na prévia).
 - [x] Redirecionamento `/indies`: regra 301 na Cloudflare (Single Redirect, 11/12) para `/?indie`; a página com meta refresh do build fica como reserva.
+- [x] `www.tabcade.app/*` → `tabcade.app/*`: regra 301 na Cloudflare (Single Redirect "www to apex", 14/12, preserva query string), criada pela API com o token de `~/dotfiles/.env.agents`. O Search Console vai migrar aos poucos as URLs www de "alternativa com canônica" para "com redirecionamento", o que é esperado.
 
 ## Decisões
 
