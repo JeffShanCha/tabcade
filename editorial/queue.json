@@ -1,1 +1,32 @@
-[]
+[
+  {
+    "id": "50943180",
+    "author": "prototo3",
+    "game": {
+      "title": "WordGap",
+      "play_url": "https://wordgap.app/",
+      "source_url": "https://news.ycombinator.com/item?id=50943180",
+      "description": "Narrow down the gap between two words to find the hidden one. A new alphabetical challenge every day.",
+      "genre": "puzzle",
+      "ads": "unknown",
+      "purchases": "unknown",
+      "added": "2026-12-18"
+    },
+    "reason": "Confirmar acesso gratuito"
+  },
+  {
+    "id": "50948772",
+    "author": "Tomoe721",
+    "game": {
+      "title": "AI Tank Arena",
+      "play_url": "https://aitankarena.com/",
+      "source_url": "https://news.ycombinator.com/item?id=50948772",
+      "description": "Ricochet tank battle against GPT, Claude, DeepSeek, Gemini and Grok bots. Free in your browser.",
+      "genre": "other",
+      "ads": "unknown",
+      "purchases": "unknown",
+      "added": "2026-12-18"
+    },
+    "reason": "Confirmar a mecânica e o objetivo"
+  }
+]
