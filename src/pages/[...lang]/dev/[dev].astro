@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import Card from '../../../components/Card.astro';
-import { developers, games } from '../../../games';
+import { developers, listedGames as games } from '../../../games';
 import { langParams, localize, lang, strings } from '../../../i18n';
 
 export const getStaticPaths = () =>
@@ -10,7 +10,7 @@ const t = strings(Astro.currentLocale);
 const { dev } = Astro.props as { dev: (typeof developers)[number] };
 const list = games.filter((g) => g.devId === dev.id);
 ---
-<Base title={dev.name} description={t.devDescription(dev.name)}>
+<Base noindex={!list.length} title={dev.name} description={t.devDescription(dev.name)}>
   <p><a href={localize('/', lang(Astro.currentLocale))}>{t.catalog}</a></p>
   <h1>{dev.name}</h1>
   {(dev.url || dev.links) && (

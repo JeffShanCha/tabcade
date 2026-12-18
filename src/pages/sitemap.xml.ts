@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
 import { arcadeGames } from '../arcade';
-import { developers, games } from '../games';
+import { developers, listedGames as games } from '../games';
 import { localize } from '../i18n';
 
-const pages = ['/', '/library', '/about', ...arcadeGames.map((g) => g.path), ...games.map((g) => `/games/${g.id}`), ...developers.map((d) => `/dev/${d.id}`)];
+const pages = ['/', '/about', ...arcadeGames.map((g) => g.path), ...games.map((g) => `/games/${g.id}`), ...developers.filter(d => games.some(g => g.devId === d.id)).map((d) => `/dev/${d.id}`)];
 
 export const GET: APIRoute = ({ site }) => {
   // Every page in English and under /pt, each listing both versions as hreflang alternates.

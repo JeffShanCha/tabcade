@@ -4,11 +4,19 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "curate": "node scripts/curate.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\"",
+    "covers": "node scripts/covers.mjs"
   },
   "dependencies": {
-    "astro": "^7.4.12"
+    "astro": "^7.4.12",
+    "entities": "^4.5.0",
+    "ultrahtml": "^1.7.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.5"
   }
 }

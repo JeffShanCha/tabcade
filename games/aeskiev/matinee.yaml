@@ -3,6 +3,8 @@ title: "Matinee"
 play_url: https://matineegame.com/?from=hn
 source_url: https://news.ycombinator.com/item?id=50839585
 description: "Six famous films a day, 20 seconds each. Type the year each one came out: closer years rate higher, out of 10. A free daily movie game, no ads or sign-up."
+descriptionPt: "Adivinhe o ano de estreia de seis filmes por dia. Você tem 20 segundos por filme e ganha até 10 pontos conforme se aproxima do ano certo."
+tags: [daily, movies, trivia]
 genre: puzzle
 ads: unknown
 purchases: unknown

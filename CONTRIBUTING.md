@@ -32,15 +32,16 @@ play_url: https://guguts.itch.io/my-first-game   # required, https. "Play" opens
 page_url: https://guguts.itch.io/my-first-game   # optional, info/store page if different from play_url
 source_url: https://www.reddit.com/r/WebGames/comments/...  # optional, where it was announced
 source_code: https://github.com/guguts/my-first-game        # optional, if the code is public
+descriptionPt: Uma descrição em português para a ficha brasileira.  # optional, 10–300 chars
 description: One or two sentences in English about what you do in the game.  # required, 10–300 chars
 genre: puzzle                              # required, one of the list below
 tags: [roguelike, pixel-art]               # optional, up to 8, lowercase-with-dashes
-mobile: true                               # optional (default false). Only true if it really works on a phone/touch
-multiplayer: none                          # optional: none (default), local, online
+mobile: true                               # optional (unknown if omitted). Only true if it really works on a phone/touch
+multiplayer: none                          # optional: none, local, online. Omit if unknown
 ai: [code, art]                            # optional: true, false, or which parts: code, art, audio, text. Omit = not stated
 ads: false                                 # required: does the game itself show ads? true, false or unknown
 purchases: false                           # required: in-game purchases or paid unlocks? true, false or unknown
-needs: a Doom IWAD                         # optional: anything the player must bring (a file, an account...)
+needs: a Doom IWAD                         # optional: anything the player must bring (a file, an account...). Empty string confirms no requirements
 stage: beta                                # optional: prototype, alpha, beta, 1.0...
 cover: my-first-game.gif                   # optional, image in the same folder, 16:9. An animated GIF of gameplay is best (under ~3 MB); PNG/JPG/WebP also work
 added: 2026-11-19                          # required, YYYY-MM-DD (the day you open the PR)

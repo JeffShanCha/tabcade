@@ -1,0 +1,19 @@
+---
+const pt = Astro.currentLocale === 'pt-BR';
+---
+<div id="library-status" hidden>
+  <span id="sync-message" role="status"></span>
+  <button id="sync-refresh" hidden>{pt ? 'Atualizar' : 'Refresh'}</button>
+  <button id="sync-retry" hidden>{pt ? 'Tentar novamente' : 'Try again'}</button>
+  <button id="sync-discard" hidden>{pt ? 'Cancelar inclusão pendente' : 'Cancel pending addition'}</button>
+  <button id="sync-dismiss" aria-label={pt ? 'Fechar aviso' : 'Dismiss notice'} hidden>×</button>
+</div>
+<style>
+  #library-status { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:10px 14px; margin:8px 0; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--text); }
+  #library-status[data-floating] { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); width:max-content; max-width:94vw; box-shadow:0 4px 18px #100c25aa; z-index:10; }
+  #library-status[data-compact] { background:none; border:none; margin:0; padding:0; font-size:.9rem; color:var(--muted); }
+  #library-status[data-compact]::before { content:''; width:8px; height:8px; border-radius:50%; background:#7ae9c5; }
+  #library-status[data-busy]::before { background:var(--coin); }
+  #sync-dismiss { color:var(--text); font-size:1.5rem; text-decoration:none; line-height:1; }
+  button { font:inherit; color:var(--link); background:none; border:0; padding:6px; text-decoration:underline; cursor:pointer; }
+</style>

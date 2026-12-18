@@ -2,7 +2,9 @@
 title: "Crown Daily"
 play_url: https://crowndaily.io/
 source_url: https://news.ycombinator.com/item?id=50779083
-description: "Three short brain puzzles a day: mental maths, words, logic and memory. The same three for everyone."
+description: "Five short puzzles each day, one attempt each. In English, for ages 13 and up."
+descriptionPt: "Cinco desafios curtos por dia, uma tentativa em cada. Em inglês, a partir dos 13 anos."
+tags: [daily, memory, logic]
 genre: puzzle
 ads: true
 purchases: unknown

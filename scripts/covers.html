@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Capas indie · Tabcade</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: auto;
+            max-width: 1420px;
+            padding: clamp(14px, 4vw, 54px);
+            background: #19142e;
+            color: #faf8ff;
+            font: 16px/1.45 system-ui;
+        }
+        h1 {
+            margin: 18px 0 0;
+            letter-spacing: -0.04em;
+            font-size: clamp(30px, 5vw, 46px);
+        }
+        a {
+            color: #ffda54;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        p,
+        small {
+            color: #cbc2e2;
+        }
+        p {
+            margin: 4px 0 20px;
+        }
+        nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 16px 0;
+        }
+        button,
+        input {
+            font: inherit;
+            font-size: 14px;
+            color: inherit;
+            border: 1px solid #514568;
+            border-radius: 14px;
+            background: #30274b;
+            padding: 10px 14px;
+        }
+        button {
+            cursor: pointer;
+        }
+        button[aria-pressed='true'] {
+            background: #ffd23f;
+            color: #19142e;
+            font-weight: 700;
+        }
+        input {
+            min-width: 0;
+            flex: 1 1 190px;
+        }
+        main {
+            display: grid;
+            gap: 20px 16px;
+            grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr));
+        }
+        article {
+            background: #282142;
+            border-radius: 16px;
+            overflow: hidden;
+            padding-bottom: 12px;
+        }
+        article img,
+        article div {
+            display: grid;
+            place-items: center;
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #392d59;
+            object-fit: cover;
+        }
+        article button {
+            margin: 10px 14px;
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+        article b,
+        article small {
+            display: block;
+            margin: 10px 14px 0;
+            overflow-wrap: anywhere;
+        }
+        article small {
+            margin-top: 4px;
+        }
+    </style>
+    <a href="/">← Curadoria</a>
+    <h1>Capas indie</h1>
+    <p>Prévia local. Somente as capas instaladas entram no build. Clique na imagem para ampliá-la.</p>
+    <nav><input type="search" placeholder="Buscar jogo ou autor" aria-label="Buscar jogo ou autor" /></nav>
+    <output aria-live="polite"></output>
+    <main></main>
+    <script type="module">
+        const items = (await (await fetch('/items')).json()).filter(i => i.review?.decision !== 'unlist')
+        const labels = {
+            all: 'Todos',
+            installed: 'Instaladas',
+            metadata: 'Metadados',
+            screenshot: 'Capturas',
+            hidden: 'Descartadas',
+            missing: 'Sem coleta'
+        }
+        const kind = i => (i.cover?.hidden ? 'hidden' : i.cover?.kind || 'missing')
+        items.sort(
+            (a, b) =>
+                Number(['missing', 'hidden'].includes(kind(a))) - Number(['missing', 'hidden'].includes(kind(b)))
+        )
+        const nav = document.querySelector('nav'),
+            input = document.querySelector('input'),
+            main = document.querySelector('main')
+        let current = 'all'
+        function render() {
+            const list = items.filter(
+                i =>
+                    (current === 'all' || kind(i) === current) &&
+                    (i.title + ' ' + i.id).toLowerCase().includes(input.value.toLowerCase())
+            )
+            document.querySelector('output').textContent = list.length + ' de ' + items.length + ' jogos'
+            for (const b of nav.querySelectorAll('button')) b.setAttribute('aria-pressed', b.value === current)
+            main.replaceChildren(
+                ...list.map(i => {
+                    const card = document.createElement('article')
+                    card.innerHTML = '<div></div><b></b><small></small>'
+                    card.querySelector('b').textContent = i.title
+                    card.querySelector('small').textContent = labels[kind(i)] + ' · ' + i.id.split('/')[0]
+                    const box = card.querySelector('div')
+                    if (i.cover?.kind && (kind(i) !== 'hidden' || current === 'hidden')) {
+                        const link = document.createElement('a'),
+                            img = new Image()
+                        link.href = img.src = '/covers/' + i.id + '.webp'
+                        img.alt = i.title
+                        img.loading = 'lazy'
+                        link.target = '_blank'
+                        link.rel = 'noopener'
+                        link.append(img)
+                        box.replaceWith(link)
+                    } else box.textContent = kind(i) === 'hidden' ? 'Descartada' : 'Sem imagem'
+                    if (i.cover?.source?.startsWith('https://')) {
+                        const source = document.createElement('a')
+                        source.href = i.cover.source
+                        source.rel = 'noopener noreferrer'
+                        source.target = '_blank'
+                        source.textContent = ' · Fonte ↗'
+                        card.querySelector('small').append(source)
+                    }
+                    if (i.cover?.kind && !i.installed) {
+                        const b = document.createElement('button')
+                        b.textContent = i.cover.hidden ? 'Restaurar' : 'Descartar'
+                        b.onclick = async () => {
+                            const response = await fetch(
+                                '/covers/' + i.id + '/' + (i.cover.hidden ? 'restore' : 'hide'),
+                                { method: 'POST' }
+                            )
+                            if (!response.ok) return alert('Falha ao salvar a seleção.')
+                            i.cover.hidden = !i.cover.hidden
+                            update()
+                        }
+                        card.append(b)
+                    }
+                    return card
+                })
+            )
+        }
+        function update() {
+            nav.querySelectorAll('button').forEach(b => b.remove())
+            for (const [key, name] of Object.entries(labels)) {
+                const b = document.createElement('button')
+                b.value = key
+                b.textContent = name + ' ' + items.filter(i => key === 'all' || key === kind(i)).length
+                b.onclick = () => {
+                    current = key
+                    render()
+                }
+                nav.insertBefore(b, input)
+            }
+            render()
+        }
+        input.oninput = render
+        update()
+    </script>
+</html>

@@ -149,3 +149,21 @@ textarea {
     }
   }
 }
+
+.actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.actions #action, .actions #mode { flex: 1; padding-inline: 4px; }
+#mode {
+  margin-top: 9px;
+  min-height: 42px;
+  color: #fff0cf;
+  background: #40384a;
+  border: 1px solid #967988;
+  border-radius: 5px;
+  font: 700 .94rem Bricolage, sans-serif;
+  cursor: pointer;
+}
+#mode:focus-visible { outline: 3px solid #b1e3d3; outline-offset: 3px; }

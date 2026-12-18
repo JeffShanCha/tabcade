@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tabcade Classics</title>
+    <style>
+        @font-face {
+            font-family: B;
+            src: url(/fonts/bricolage.woff2);
+            font-weight: 200 800;
+        }
+        @font-face {
+            font-family: A;
+            src: url(/fonts/atkinson-400.woff2);
+        }
+        html {
+            min-height: 100%;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            background: radial-gradient(ellipse at top, #393160, transparent 70%), #15122b;
+            color: #faf8ff;
+            font:
+                16px A,
+                sans-serif;
+            --gold: #ffd23f;
+            --aqua: #54efd5;
+        }
+        main {
+            width: min(450px, 96vw);
+            margin: auto;
+            padding: 14px 4px;
+            text-align: center;
+        }
+        header,
+        footer,
+        .stats {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+        }
+        h1 {
+            font: 800 clamp(17px, 5vw, 24px) B;
+            margin: 0;
+            letter-spacing: -0.04em;
+        }
+        button,
+        select {
+            background: #393061;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font: 700 16px B;
+            cursor: pointer;
+            padding: 11px 13px;
+            touch-action: manipulation;
+        }
+        select {
+            max-width: 49%;
+            background: #20193c;
+            border: 1px solid #5a4d85;
+        }
+        button:focus-visible,
+        select:focus-visible {
+            outline: 3px solid white;
+            outline-offset: 2px;
+            z-index: 1;
+        }
+        .stats {
+            font-size: 15px;
+            color: #d4c9f6;
+            margin: 12px 0;
+        }
+        #info {
+            color: var(--aqua);
+            font-weight: bold;
+        }
+        #grid {
+            display: grid;
+            gap: 3px;
+            background: #100d23;
+            padding: 8px;
+            border: 1px solid #524571;
+            border-radius: 14px;
+            margin: auto;
+            width: min(100%, 60vh);
+            min-width: min(100%, 260px);
+            box-shadow: 0 5px 0 #09071b;
+            user-select: none;
+        }
+        #grid button {
+            padding: 0;
+            min-width: 0;
+            aspect-ratio: 1;
+            border-radius: 15%;
+            font: 800 clamp(14px, 4vw, 24px) B;
+            background: #514884;
+            box-shadow:
+                inset 0 -3px #372d63,
+                inset 0 2px #7166ae;
+        }
+        #grid button:hover {
+            outline: 2px solid white;
+        }
+        #grid .open {
+            background: #221e3b;
+            box-shadow: none;
+            color: #86c5ff;
+        }
+        #grid .marked {
+            color: var(--gold);
+            background: #473764;
+        }
+        #grid .mine {
+            background: #ff658a;
+            color: #371523;
+            box-shadow: none;
+        }
+        #grid .ink {
+            background: var(--aqua);
+            box-shadow: inset 0 -3px #21b2a4;
+        }
+        #grid .clue {
+            display: grid;
+            place-items: center;
+            white-space: pre;
+            font: 700 clamp(11px, 3.4vw, 16px)/1.05 B;
+            color: #eee8ff;
+        }
+        #grid .complete {
+            color: var(--aqua);
+        }
+        #grid.slider button, #grid.pairs button {
+            font-size: clamp(21px, min(8vw, 6vh), 38px);
+        }
+        #grid.slider .ink { color: #10243b; }
+        #grid.pairs { gap: 6px; }
+        #grid .back {
+            background: radial-gradient(circle, #6657a8, #433579);
+            color: #c9baff;
+            border: 2px solid #8874cf;
+        }
+        #grid .paired, #grid .face {
+            font-family: sans-serif;
+            background: #201936;
+            box-shadow: inset 0 0 0 2px currentColor;
+        }
+        #grid .paired { background: #123c48; box-shadow: none; }
+        #grid .number { background: #524394; }
+        #grid .number[aria-disabled=false] { color: var(--gold); }
+        footer button:disabled { opacity: .55; cursor: default; }
+        @media (prefers-reduced-motion: no-preference) {
+            #grid .face { animation: turn .16s ease-out; }
+            @keyframes turn { from { transform: rotateY(85deg); } }
+        }
+        footer {
+            margin-top: 17px;
+        }
+        footer button {
+            flex: 1;
+        }
+        footer [aria-pressed='true'],
+        #reset.done {
+            background: var(--gold);
+            color: #271836;
+        }
+        #message {
+            margin: 12px 0 0;
+            color: #d5ccf4;
+            line-height: 1.3;
+        }
+        #message.done {
+            font: 800 20px B;
+            color: var(--gold);
+        }
+        @media (max-width: 370px) {
+            button,
+            select {
+                font-size: 14px;
+                padding: 10px 6px;
+            }
+            #grid {
+                padding: 5px;
+                gap: 2px;
+            }
+        }
+        @media (max-height: 540px) and (min-width: 540px) {
+            main {
+                width: 96%;
+                display: grid;
+                grid-template-columns: 1fr 40%;
+                gap: 8px;
+                align-items: center;
+            }
+            #grid {
+                grid-area: 1/1/5/2;
+                width: min(98%, 88vh);
+            }
+            footer {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+    <main>
+        <header>
+            <h1></h1>
+            <select aria-label="Level"></select>
+        </header>
+        <div class="stats">
+            <span id="info"></span>
+            <span id="best"></span>
+        </div>
+        <div id="grid" role="group"></div>
+        <footer>
+            <button id="primary"></button>
+            <button id="mark"></button>
+            <button id="reset"></button>
+        </footer>
+        <div role="status" id="message"></div>
+    </main>
+    <script type="module">
+        const game = new URLSearchParams(location.search).get("game")
+        if (["pairs", "tile-shift"].includes(game)) import("/arcade/classics/table.js")
+        else import("/arcade/classics/play.js")
+    </script>
+</html>

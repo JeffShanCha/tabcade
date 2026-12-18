@@ -1,7 +1,10 @@
 title: Lava Puzzle
 play_url: https://lavapuzzle.com/
 source_url: https://news.ycombinator.com/item?id=50566369
-description: "Fill the grid with lava and water and turn it all to obsidian; bigger combined reactions score more. A new daily puzzle plus endless levels."
+description: "Turn lava and water into obsidian. Connect large pools for bigger combos."
+descriptionPt: "Junte lava e água para criar obsidiana. Conecte áreas maiores e multiplique os pontos."
+mobile: true
+needs: ""
 genre: puzzle
 tags: [daily, logic]
 ads: unknown

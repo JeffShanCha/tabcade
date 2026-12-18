@@ -1,0 +1,55 @@
+---
+// Tabcade illustrations for listings without developer-supplied artwork.
+interface Props { id: string }
+const { id } = Astro.props;
+---
+<svg class="thumb" viewBox="0 0 480 270" aria-hidden="true">
+  {id === 'miniotta/echo' && <>
+    <rect width="480" height="270" fill="#0a1e37"/>
+    {[130,98,66,34].map(r => <circle cx="338" cy="109" r={r} stroke="#32dace" stroke-width="3" opacity={32/r} fill="none"/>)}
+    <path d="M-30 212C130 212 58 30 156 30S180 248 287 248Q338 248 338 109" fill="none" stroke="#79fff1" stroke-width="8" stroke-dasharray="10 8"/>
+    <circle cx="338" cy="109" r="20" fill="#cafff7"/>
+    <path d="M126 116l12 28 27 13-27 12-12 29-13-29-28-12 28-13ZM410 182l8 18 18 8-18 9-8 19-9-19-18-9 18-8Z" fill="#ffd664"/>
+    <path d="M-10 85Q43 85 43 170T98 280" stroke="#ff688b" fill="none" stroke-width="12"/>
+    <circle cx="43" cy="170" r="17" fill="#ff8ca6"/>
+  </>}
+  {id === 'makes/lava-puzzle' && <>
+    <rect width="480" height="270" fill="#211939"/>
+    <g transform="rotate(-15 240 135)" stroke="#211939" stroke-width="9" stroke-linejoin="round">
+      <path fill="#ff6938" d="M-90-90H240V50H135V142H219V360H-90Z"/>
+      <path fill="#ffb033" d="M-90 41H42V152H112V290H-90Z"/>
+      <path fill="#318ced" d="M240-90H530V370H219V142H330V45H240Z"/>
+      <path fill="#54e4fa" d="M420-40V153H330V230H540V-40Z"/>
+      <path fill="#755992" d="M135 50H330V142H135Z"/>
+    </g>
+    <path fill="#fff" d="M235 43l18 61 63 19-63 18-18 64-18-64-62-18 62-19Z"/>
+  </>}
+  {id === 'tommygamedev/laser-grid' && <>
+    <rect width="480" height="270" fill="#281544"/>
+    {Array.from({length:6},(_,x)=> <path d={'M'+(x*90+15)+' 0v270'} stroke="#442962" stroke-width="4"/>)}
+    <path d="M0 45H480M0 135H480M0 225H480" stroke="#442962" stroke-width="4"/>
+    {[24,7].map(w=><path d="M-10 225H105V45H285V135H377" stroke={w===7?'#ffefbc':'#ff387b'} stroke-width={w} fill="none"/>)}
+    <path d="M69 261l72-72M69 81l72-72M249 9l72 72M249 99l72 72" stroke="#b1a2ff" stroke-width="15" stroke-linecap="round"/>
+    <path d="M375 67l53 68-53 68-53-68Z" fill="#61f1de" stroke="#dcfff7" stroke-width="6"/>
+    <path d="M375 67v136l-53-68Z" fill="#26adae"/>
+  </>}
+  {id === 'holotapcards/crown-daily' && <>
+    <rect width="480" height="270" fill="#472b81"/>
+    <circle cx="240" cy="135" r="180" fill="#603ba0"/>
+    <circle cx="240" cy="135" r="120" fill="#7951ba"/>
+    <path d="M145 180l-33-96 83 45 45-83 45 83 83-45-33 96Z" fill="#ffcd48" stroke="#ffe793" stroke-width="9"/>
+    <path d="M155 206H325" stroke="#ffb842" stroke-width="20" stroke-linecap="round"/>
+    <path d="M240 105l20 34-20 28-20-28Z" fill="#ff508c"/>
+    <g fill="#ffed9b">{[[112,84],[240,46],[368,84]].map(([cx,cy])=><circle {cx} {cy} r="14"/>)}</g>
+  </>}
+  {id === 'muliache/pastel-drive' && <>
+    <rect width="480" height="270" fill="#ffabc0"/>
+    <circle cx="302" cy="98" r="64" fill="#fff1ae"/>
+    <path d="M0 88 90 33 203 145 276 98 313 124 429 50 480 98V270H0Z" fill="#a387cd"/>
+    <path d="M0 109 134 168 299 140 480 108V270H0Z" fill="#5ab4aa"/>
+    <path d="M0 154 208 181 480 138V270H0Z" fill="#35898b"/>
+    <path d="M74 270Q104 214 304 192T224 151Q453 164 359 194T357 270" fill="#fae9c6"/>
+    <path d="M223 270Q211 223 328 194T244 153" stroke="#ba7694" stroke-dasharray="18 15" stroke-width="6" fill="none"/>
+    <path d="M10 224 65 66 120 224ZM393 192 425 80 457 192Z" fill="#2d5675"/>
+  </>}
+</svg>

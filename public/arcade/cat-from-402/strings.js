@@ -1,4 +1,8 @@
 const en = {
+  practice: 'Untimed practice',
+  training: 'Practice · No timer',
+  daily: 'Back to daily',
+  again: 'Practice again',
   title: 'Where’s the Cat from 402?',
   start: 'Watch the windows',
   ready: 'I’m ready',
@@ -39,6 +43,10 @@ const en = {
   }
 };
 const pt = {
+  practice: 'Treinar sem tempo',
+  training: 'Treino · Sem limite',
+  daily: 'Voltar ao diário',
+  again: 'Treinar de novo',
   title: 'Cadê o Gato do 402?',
   start: 'Observar as janelas',
   ready: 'Já memorizei',

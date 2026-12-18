@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+<defs><pattern id="grid" width="190" height="190" patternUnits="userSpaceOnUse">
+<rect width="178" height="179" rx="28" fill="#383372"/><rect width="178" height="165" rx="28" fill="#55489c"/></pattern></defs>
+<rect width="960" height="540" fill="#181435"/>
+<g transform="translate(190 120) rotate(-10 280 140)">
+<path fill="url(#grid)" d="M-310-350H1110V750H-310Z"/>
+<rect width="558" height="369" fill="#181435"/>
+<g fill="#27a29a"><rect width="178" height="179" rx="28"/><rect x="190" width="178" height="179" rx="28"/></g>
+<g fill="#54efcf"><rect width="178" height="165" rx="28"/><rect x="190" width="178" height="165" rx="28"/></g>
+<rect x="380" y="190" width="178" height="179" rx="28" fill="#cd7337"/><rect x="380" y="190" width="178" height="165" rx="28" fill="#ffcf48"/>
+<path d="M68 57l25-17v87m160-66c0-33 64-33 54 0-5 18-50 39-54 61h57m133 121c22-22 76-5 37 28 46 25-10 62-38 30" stroke="#271747" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M468 134V38m-38 38 38-38 38 38" stroke="#ffcf48" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect y="190" width="368" height="180" fill="url(#grid)"/></g></svg>

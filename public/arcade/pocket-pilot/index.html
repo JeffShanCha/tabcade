@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Pocket Pilot · Tabcade</title>
+        <link rel="stylesheet" href="/arcade/pocket-pilot/style.css" />
+        <script src="/arcade/daily.js"></script>
+        <script type="module" src="/arcade/pocket-pilot/game.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <span>✈</span>
+                <strong></strong>
+                <div id="legs"></div>
+            </header>
+            <canvas width="400" height="400" aria-hidden="true"></canvas>
+            <section aria-live="polite">
+                <p id="prompt"></p>
+                <h1></h1>
+            </section>
+            <div id="choices">
+                <button></button>
+                <button></button>
+            </div>
+            <button id="next" hidden></button>
+            <p id="note"></p>
+        </main>
+    </body>
+</html>

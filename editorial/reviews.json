@@ -1,0 +1,257 @@
+{
+  "csfalcao/storypass": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Gerador de senhas para Mac.",
+    "reviewed": "2026-12-17"
+  },
+  "game-found/gamefound": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Comparador de preços e catálogo de jogos.",
+    "reviewed": "2026-12-17"
+  },
+  "gazebushka/10-120-games-of-heroes-iii": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Relatório de desempenho de bots com replays.",
+    "reviewed": "2026-12-17"
+  },
+  "muvich3n/peek": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Aplicativo de atalhos para macOS.",
+    "reviewed": "2026-12-17"
+  },
+  "simedw/i-built-a-retro-game-console-for-my-kids": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Artigo sobre a construção de um console físico.",
+    "reviewed": "2026-12-17"
+  },
+  "makes/lava-puzzle": {
+    "decision": "feature",
+    "score": 85,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      5,
+      4,
+      3
+    ],
+    "notes": "Chrome com toque emulado. Tutorial, seleção e preenchimento confirmados. Reações em cadeia e desafio diário. Nota editorial preliminar.",
+    "reviewed": "2026-12-17"
+  },
+  "miniotta/echo": {
+    "decision": "feature",
+    "score": 83,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      5,
+      5,
+      3
+    ],
+    "notes": "Tutorial e rodada de convidado iniciados em Chrome com toque emulado. Desafios por código e joystick na tela. Nota editorial preliminar.",
+    "reviewed": "2026-12-17"
+  },
+  "tommygamedev/laser-grid": {
+    "decision": "feature",
+    "score": 84,
+    "ratings": [
+      4,
+      5,
+      5,
+      4,
+      4,
+      3,
+      3
+    ],
+    "notes": "Chrome com toque emulado. Espelho e direção do laser responderam ao toque. Há loja e aviso sobre gravação das partidas. Nota editorial preliminar.",
+    "reviewed": "2026-12-17"
+  },
+  "pushmatrix/shopify-bfcm-live-globe-2026": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Rever em outro aparelho. O destino /skate ainda estava em 72% após 65 s no Chrome com toque emulado. Jogabilidade não confirmada.",
+    "reviewed": "2026-12-17"
+  },
+  "itsloopyo/headstart": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Ferramenta de rastreamento por webcam. Triagem pelo manifesto da main, sem teste do destino.",
+    "reviewed": "2026-12-17"
+  },
+  "sandquist/asciiverse": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Catálogo de programas e jogos para instalar no terminal. Triagem pelo manifesto da main, sem teste do destino.",
+    "reviewed": "2026-12-17"
+  },
+  "vtanna/an-app-and-website-that-tell-you-what-sports-game-to-watch-a": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Serviço de recomendação de partidas esportivas para assistir. Triagem pelo manifesto da main, sem teste do destino.",
+    "reviewed": "2026-12-17"
+  },
+  "retrolover83/end-user": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "HTTP 404 na URL cadastrada e na raiz do site.",
+    "reviewed": "2026-12-17"
+  },
+  "seethefutureco/artificial-games": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Domínio expirado. O endereço exibe a página da registradora.",
+    "reviewed": "2026-12-17"
+  },
+  "getfacl/blazer": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Interpretador de aventuras para Linux e macOS, sem jogo disponível no navegador.",
+    "reviewed": "2026-12-17"
+  },
+  "dotcurio/image-to-3d-models": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Ferramenta de conversão de imagens em modelos 3D.",
+    "reviewed": "2026-12-17"
+  },
+  "mihaicristian/helio": {
+    "decision": "unlist",
+    "score": 0,
+    "ratings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "notes": "Aplicativo de acesso remoto e streaming para desktop.",
+    "reviewed": "2026-12-17"
+  }
+}

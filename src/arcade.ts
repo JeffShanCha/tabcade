@@ -2,6 +2,10 @@ import type { ImageMetadata } from 'astro';
 import { GENRES } from './content.config';
 import { arcadePt } from './arcade.pt';
 import { genreLabel, lang, type Lang } from './i18n';
+import pairsCover from './assets/arcade/pairs.svg';
+import shiftCover from './assets/arcade/tile-shift.svg';
+import minesCover from './assets/arcade/minesweeper.svg';
+import nonogramCover from './assets/arcade/nonogram.svg';
 import moto from './assets/arcade/moto-x3m.jpg';
 import mahjong from './assets/arcade/mahjong-classic.jpg';
 import solitaire from './assets/arcade/solitaire-the-collection.jpg';
@@ -48,6 +52,8 @@ import twoPlayerGames from './assets/arcade/2-player-games-mini-games.jpg';
 import daily2048 from './assets/arcade/2048-daily.jpg';
 import tabwordCover from './assets/arcade/tabword.jpg';
 import coinCover from './assets/arcade/grab-that-coin.jpg';
+import pilotCover from './assets/arcade/pocket-pilot.svg';
+import metroCover from './assets/arcade/last-metro.svg';
 import catCover from './assets/arcade/cat-from-402.jpg';
 import tabwingCover from './assets/arcade/tabwing.jpg';
 import motoSpooky from './assets/arcade/moto-x3m-spooky-land.jpg';
@@ -774,6 +780,7 @@ const game2048: ArcadeEntry = {
   license: { name: 'MIT license', url: '/licenses/2048.txt' },
 };
 
+export const triathlon = ['cat-from-402', 'last-metro', 'pocket-pilot'];
 const dailyGames: ArcadeEntry[] = [
   {
     id: 'tabcade/cat-from-402',
@@ -786,10 +793,44 @@ const dailyGames: ArcadeEntry[] = [
     adFree: true,
     daily: true,
     description: 'Watch the apartment windows. When the blinds reopen, one object has changed. Can you find where the cat went in all three rounds?',
-    controls: 'Study the lit rooms for eight seconds, or choose “I’m ready” to close the blinds early. When they reopen, tap the changed window. You can also use Tab and Enter. Share your score to invite a friend to the same mystery.',
+    controls: 'Study the lit rooms for eight seconds, or choose “I’m ready” to close the blinds early. When they reopen, tap the changed window. You can also use Tab and Enter. Share your score to invite a friend to the same mystery. Untimed practice gives you fresh rounds without changing your daily result.',
     cover: catCover,
     sourceUrl: '/arcade/cat-from-402/index.html',
     embedUrl: '/arcade/cat-from-402/index.html',
+    provider: 'Tabcade',
+  },
+  {
+    id: 'tabcade/last-metro',
+    slug: 'last-metro',
+    path: '/play/last-metro',
+    title: 'Last Metro',
+    developer: 'Tabcade',
+    genre: 'puzzle',
+    mobile: true,
+    adFree: true,
+    daily: true,
+    description: 'Take the last train through three new maps each night. Visit every station exactly once and finish at the gold star. Can you do it without hints?',
+    controls: 'Tap a connected stop, drag along the tracks or use the arrow keys. Purple tunnels take you to the other end instantly. Undo a move with Backspace. Share your result to challenge friends on the same maps.',
+    cover: metroCover,
+    sourceUrl: '/arcade/last-metro/index.html',
+    embedUrl: '/arcade/last-metro/index.html',
+    provider: 'Tabcade',
+  },
+  {
+    id: 'tabcade/pocket-pilot',
+    slug: 'pocket-pilot',
+    path: '/play/pocket-pilot',
+    title: 'Pocket Pilot',
+    developer: 'Tabcade',
+    genre: 'puzzle',
+    mobile: true,
+    adFree: true,
+    daily: true,
+    description: 'Two destinations. Which one is closer? Take five flights around the world each day. The last call can be surprisingly close.',
+    controls: 'Pick the nearer city. Drag the globe to explore. After each choice, compare the distances and fly to the nearer city. Use Tab and Enter to play with a keyboard.',
+    cover: pilotCover,
+    sourceUrl: '/arcade/pocket-pilot/index.html',
+    embedUrl: '/arcade/pocket-pilot/index.html',
     provider: 'Tabcade',
   },
   {
@@ -851,7 +892,8 @@ const coinGame: ArcadeEntry = {
   genre: 'sports',
   mobile: true,
   adFree: true,
-  description: 'Bank-shot mini golf. Clear six tables where the coin hides behind walls, then build your own trap, prove it can be beaten and dare a friend.',
+  multiplayer: true,
+  description: 'Bank the ball into the coin. Play twelve tables, build your own or challenge a friend by link. The faster shot wins, even if you play hours apart.',
   controls: 'Drag anywhere on the table in the direction you want to shoot, then release. Drag farther for more power. With the keyboard, focus the table and use arrows to adjust, Shift for fine aim, and Space to shoot. In Build a table, drag the coin, spring and up to three walls, rotate walls 45°, then sink your own shot to unlock the challenge link.',
   cover: coinCover,
   sourceUrl: '/arcade/grab-that-coin/index.html',
@@ -859,7 +901,34 @@ const coinGame: ArcadeEntry = {
   provider: 'Tabcade',
 };
 
-export const arcadeGames = [...dailyGames, coinGame, ...playgamaGames, freedoomGame, game2048].map((game) => {
+const classics: ArcadeEntry[] = [
+  {
+    slug:'pairs', title:'Star Pairs', cover:pairsCover,
+    description:'A memory game with six, eight or twelve pairs of symbols. Beat your fewest turns on each board.',
+    controls:'Flip two cards at a time. Matching cards stay face up. Tap or use the arrows and Enter to choose cards.',
+  },
+  {
+    slug:'tile-shift', title:'Tile Shift', cover:shiftCover,
+    description:'Slide numbered tiles into order on three board sizes. The tiles turn turquoise in their correct positions.',
+    controls:'Tap a tile next to the gap or select it with the arrows and Enter. Fill rows from left to right and leave the last space empty. Undo takes back a move.',
+  },
+  {
+    slug:'minesweeper', title:'Minesweeper', cover:minesCover,
+    description:'Open every safe square on three sizes of minefield. Your first move clears a safe patch. Beat your best time on each level.',
+    controls:'Select Open or Mark, then tap a square. Numbers count adjacent mines. Right-click or press F to flag. Move with the arrows and open with Enter.',
+  },
+  {
+    slug:'nonogram', title:'Nonogram', cover:nonogramCover,
+    description:'Reveal twelve hidden pixel pictures with logic, starting with five-by-five grids and moving up to seven-by-seven.',
+    controls:'Each clue gives the lengths of consecutive runs of paint. Leave at least one blank between runs. Tap again to erase. Mark blanks with F or a right-click. Use arrows and Enter to play by keyboard.',
+  },
+].map(game => {
+  const url = '/arcade/classics/index.html?game=' + game.slug;
+  return {...game, id:'classics/'+game.slug, path:'/play/'+game.slug, developer:'Tabcade', genre:'puzzle',
+    provider:'Tabcade', mobile:true, adFree:true, sourceUrl:url, embedUrl:url};
+});
+
+export const arcadeGames = [...dailyGames, coinGame, ...classics, ...playgamaGames, freedoomGame, game2048].map((game) => {
   const pt = arcadePt[game.slug];
   if (!pt) throw new Error(`src/arcade.pt.ts has no Portuguese text for ${game.slug}`);
   return { ...game, genreLabel: GENRES[game.genre], pt };

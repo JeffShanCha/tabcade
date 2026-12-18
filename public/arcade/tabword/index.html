@@ -32,17 +32,37 @@
     .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; background: var(--c); }
     @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
     @media (prefers-reduced-motion: reduce) { .row.shake { animation: none; } }
+    .tile { position:relative }
+    .tile.hit::after,.tile.near::after {position:absolute;right:2px;bottom:1px;font:bold 11px system-ui}
+    .tile.hit::after {content:'✓'}
+    .tile.near::after {content:'↔'}
+    .legend { gap:6px; flex-wrap:wrap; justify-content:center }
+    .legend span:nth-child(1)::after {content:' ✓'}
+    .legend span:nth-child(2)::after {content:' ↔'}
+    @media(max-height:740px){body{gap:6px;padding:6px}.board{width:min(76vw,42vh)}.key{height:clamp(36px,7vh,48px)}}
+    @media(min-width:520px) and (max-height:450px){
+      body:has(h1[hidden]) {display:grid;grid-template-columns:min(75vh,36vw) 1fr;align-content:center;justify-items:center;gap:5px 10px}
+      .board{grid-row:1/7;grid-column:1;width:100%;gap:3px}
+      .row{gap:3px}
+      .tile{font-size:clamp(14px,7vh,28px)}
+      .key{height:clamp(30px,13vh,44px)}
+      .legend,.sub{font-size:.78rem}
+      .msg{min-height:1em;font-size:.9rem}
+      body:has(.end:not([hidden])) .keys{display:none}
+    }
   </style>
 </head>
 <body>
   <h1>Tabword</h1>
   <p class="sub"><span data-t="sub">Guess today's five-letter word in six tries.</span> <span id="day"></span></p>
   <div class="legend"><span style="--c: var(--hit)" data-t="hit">right spot</span><span style="--c: var(--near)" data-t="near">in the word</span><span style="--c: var(--miss)" data-t="miss">not in it</span></div>
-  <div class="board" id="board" aria-label="Guesses"></div>
+  <div class="board" role="group" id="board" aria-label="Guesses"></div>
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
   <div class="end" id="end" hidden><span id="streak"></span><button id="share" type="button" data-t="share">Share</button></div>
+  <span id="reading" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></span>
   <div class="keys" id="keys"></div>
 
+  <script src="/arcade/daily.js"></script>
   <script src="/arcade/tabword/words.js"></script>
   <script>
     // Language comes from the embed: ?lang=pt (the words themselves stay English).
@@ -52,18 +72,20 @@
       wins: ['Gênio!', 'Brilhante!', 'Mandou bem!', 'Boa!', 'Foi!', 'Ufa!'], was: 'A palavra era ', streak: 'Sequência: ',
       short: 'Faltam letras', unknown: 'Não está na lista de palavras', copied: 'Copiado!', path: '/pt/play/tabword',
     } : {
-      lang: 'en', guesses: 'Guesses', del: 'Delete', wins: ['Genius!', 'Brilliant!', 'Great!', 'Nice!', 'Good!', 'Phew!'],
+      lang: 'en', hit: 'right spot', near: 'in another spot', miss: 'absent', guesses: 'Guesses', del: 'Delete', wins: ['Genius!', 'Brilliant!', 'Great!', 'Nice!', 'Good!', 'Phew!'],
       was: 'The word was ', streak: 'Streak: ', short: 'Not enough letters', unknown: 'Not in the word list', copied: 'Copied!', path: '/play/tabword',
     };
     document.documentElement.lang = T.lang;
+    document.querySelector('h1').hidden = parent !== window;
     document.getElementById('board').setAttribute('aria-label', T.guesses);
     document.querySelectorAll('[data-t]').forEach(function (el) { if (T[el.dataset.t]) el.textContent = T[el.dataset.t]; });
 
     // One word per local calendar day; everyone playing on the same date gets the same word.
-    var now = new Date();
-    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
-    var number = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 11, 1)) / 864e5) + 1;
+
+    var edition = dailyEdition(T.path);
+    var today = edition.day;
+    if (!edition.isToday()) document.querySelector('.sub [data-t]').textContent = T.lang === 'en' ? 'Guess the five-letter word in six tries.' : 'Adivinhe a palavra em inglês em seis tentativas.';
+    var number = Math.round((Date.parse(today) - Date.UTC(2026, 11, 1)) / 864e5) + 1;
     var answer = ANSWERS[((number - 1) % ANSWERS.length + ANSWERS.length) % ANSWERS.length];
     document.getElementById('day').textContent = '#' + number;
 
@@ -71,7 +93,8 @@
       get: function (k) { try { return JSON.parse(localStorage.getItem('tabword-' + k)); } catch (e) { return null; } },
       set: function (k, v) { try { localStorage.setItem('tabword-' + k, JSON.stringify(v)); } catch (e) {} },
     };
-    var saved = store.get('game');
+    var slot = 'game-' + today;
+    var saved = store.get(slot) || store.get('game');
     var guesses = saved && saved.day === today ? saved.guesses : [];
     var current = '';
     var done = false;
@@ -81,6 +104,7 @@
     for (var r = 0; r < 6; r++) {
       var row = document.createElement('div');
       row.className = 'row';
+      row.setAttribute('role','group');
       for (var c = 0; c < 5; c++) row.appendChild(Object.assign(document.createElement('div'), { className: 'tile' }));
       board.appendChild(row);
     }
@@ -115,11 +139,15 @@
     }
 
     var rank = { miss: 1, near: 2, hit: 3 };
+    function describe(word) {
+      return score(word).map((mark, i) => word[i].toUpperCase() + ' ' + T[mark]).join(', ');
+    }
     function paint() {
       var keyState = {};
       for (var r = 0; r < 6; r++) {
         var word = r < guesses.length ? guesses[r] : r === guesses.length ? current : '';
         var marks = r < guesses.length ? score(word) : null;
+        if (marks) board.children[r].setAttribute('aria-label', describe(word));
         var tiles = board.children[r].children;
         for (var c = 0; c < 5; c++) {
           tiles[c].textContent = word[c] || '';
@@ -134,15 +162,15 @@
       if (done) {
         msg.textContent = won ? T.wins[guesses.length - 1] : T.was + answer.toUpperCase();
         var stats = store.get('stats') || { streak: 0, last: '' };
-        document.getElementById('streak').textContent = stats.streak ? T.streak + stats.streak : '';
+        document.getElementById('streak').textContent = edition.isToday() && stats.streak ? T.streak + stats.streak : '';
         document.getElementById('end').hidden = false;
       }
     }
 
     function finish(won) {
       var stats = store.get('stats') || { streak: 0, last: '' };
-      var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-      var y = yesterday.getFullYear() + '-' + pad(yesterday.getMonth() + 1) + '-' + pad(yesterday.getDate());
+      if (!edition.isToday()) return;
+      var y = new Date(Date.parse(today) - 864e5).toISOString().slice(0,10);
       if (stats.last !== today) stats.streak = won ? (stats.last === y ? stats.streak + 1 : 1) : 0;
       stats.last = today;
       store.set('stats', stats);
@@ -155,8 +183,9 @@
         if (current.length < 5) return nope(T.short);
         if (!VALID.has(current)) return nope(T.unknown);
         guesses.push(current);
+        document.getElementById('reading').textContent = guesses.length + '. ' + describe(current);
         current = '';
-        store.set('game', { day: today, guesses: guesses });
+        store.set(slot, { day: today, guesses: guesses, finished: guesses.length === 6 || guesses[guesses.length-1] === answer });
         if (guesses[guesses.length - 1] === answer || guesses.length === 6) finish(guesses[guesses.length - 1] === answer);
       } else if (key === 'Backspace') current = current.slice(0, -1);
       else if (/^[a-z]$/.test(key) && current.length < 5) current += key;
@@ -172,6 +201,7 @@
     }
 
     document.addEventListener('keydown', function (e) {
+      if (e.target.closest?.('textarea, a, input') || (e.target.tagName === 'BUTTON' && e.key === 'Enter')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === 'Enter' || k === 'Backspace' || /^[a-z]$/.test(k)) { e.preventDefault(); press(k); }
@@ -181,10 +211,8 @@
       var won = guesses[guesses.length - 1] === answer;
       var squares = { hit: '🟥', near: '🟦', miss: '⬛' };
       var grid = guesses.map(function (g) { return score(g).map(function (m) { return squares[m]; }).join(''); }).join('\n');
-      var text = 'Tabword #' + number + ' ' + (won ? guesses.length : 'X') + '/6\n' + grid + '\n' + location.origin + T.path;
-      var btn = this;
-      if (navigator.share) navigator.share({ text: text }).catch(function () {});
-      else navigator.clipboard.writeText(text).then(function () { btn.textContent = T.copied; });
+      var text = 'Tabword #' + number + ' ' + (won ? guesses.length : 'X') + '/6\n' + grid;
+      edition.share(text, this, T.copied);
     });
 
     paint();

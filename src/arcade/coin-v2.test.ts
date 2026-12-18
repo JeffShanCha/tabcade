@@ -78,3 +78,16 @@ test('valid V1 links keep their original physics; bad V2 proofs and excessive fo
     assert.equal(decode(hash), null)
   }
 })
+
+import { gallery, savedTables } from '../../public/arcade/grab-that-coin/v2/gallery.js'
+
+test('bonus tables have unique layouts with proven invitations and private history is bounded', () => {
+  const boards = [...tables,...gallery].map(({coin,spring,walls}) => JSON.stringify({coin,spring,walls}))
+  assert.equal(new Set(boards).size,12)
+  const invites = gallery.map(({proof,coin,spring,walls}) => {
+    assert.deepEqual(decode(proof), {coin,spring,walls})
+    return proof
+  })
+  assert.deepEqual(savedTables([null,0,'#2.invalid',invites[0],invites[0]]), invites.slice(0,1))
+  assert.deepEqual(savedTables([...invites,invites[0]]), invites)
+})

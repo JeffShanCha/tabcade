@@ -1,0 +1,7 @@
+Games Fair icon by the Games Fair contributors
+https://games-fair.github.io/Games-Fair/app/icon.png
+https://github.com/Games-Fair/Games-Fair/blob/HEAD/resource/assets/CREDITS.md
+
+The original artwork and this adaptation (resized, padded to 16:9 and
+converted to WebP) are licensed under Creative Commons Attribution-ShareAlike 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/

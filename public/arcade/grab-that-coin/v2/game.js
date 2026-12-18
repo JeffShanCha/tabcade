@@ -1,7 +1,23 @@
 import { SCALE, TICK_MS, MAX_SPEED, launch, legalShot } from '../physics.js'
 import { paint } from '../paint.js'
-import { tables } from './tables.js'
-import { WIDTH, HEIGHT, GRID, TEE, segment, layoutError, prepare, step, encode, decode } from './rules.js'
+import { tables as tour } from './tables.js'
+import { community } from './community.js'
+import { race } from './duel.js'
+import { gallery, savedTables } from './gallery.js'
+import {
+  WIDTH,
+  HEIGHT,
+  GRID,
+  TEE,
+  segment,
+  layoutError,
+  prepare,
+  step,
+  encode,
+  decode,
+  verifyShot,
+  layoutKey
+} from './rules.js'
 
 export function start(startInEditor = false) {
   const $ = selector => document.querySelector(selector)
@@ -9,7 +25,7 @@ export function start(startInEditor = false) {
   const t = (en, br) => (pt ? br : en)
   document.documentElement.lang = pt ? 'pt-BR' : 'en'
   if (window !== window.parent) $('h1').hidden = true
-  const canvas = $('canvas'),
+  const canvas = $('main > canvas'),
     hint = $('#hint'),
     edit = $('#edit'),
     share = $('#share'),
@@ -37,18 +53,30 @@ export function start(startInEditor = false) {
       'A moeda tem uma linha direta. Posicione a parede para cobrir a moeda inteira.'
     )
   }
-  const challenge = decode(location.hash)
+  const tables = [...tour, ...gallery]
+  const challenge = verifyShot(location.hash)
+  const invited = challenge ? tables.findIndex(entry => layoutKey(entry) === layoutKey(challenge.table)) : -1
+  const duel = race(t)
+  const again = $('#again')
+  again.textContent = t('Try faster', 'Melhorar tempo')
+  let opponent = null
+  const personalKey = 'tabcade.coin.recent.2'
+  let recent = []
+  try {
+    recent = savedTables(JSON.parse(localStorage.getItem(personalKey)))
+  } catch {}
+  let personal = null
   const completed = new Set()
   try {
     for (const id of JSON.parse(localStorage.getItem('tabcade.coin.tour.2') || '[]'))
-      if (Number.isInteger(id) && id >= 0 && id < 6) completed.add(id)
+      if (Number.isInteger(id) && id >= 0 && id < tables.length) completed.add(id)
   } catch {}
   const clone = table => ({
     coin: { ...table.coin },
     spring: { ...table.spring },
     walls: table.walls.map(w => ({ ...w }))
   })
-  let id = challenge ? -1 : 0,
+  let id = challenge ? invited : 0,
     base,
     table,
     prepared,
@@ -70,12 +98,14 @@ export function start(startInEditor = false) {
     lastFrame = null,
     frameJob = 0
   let totalShots = 0,
-    firstMiss = false
+    firstMiss = false,
+    firstLayout = null
   const metrics = new Set()
+  let source = challenge ? 'challenge' : 'table'
   function count(event) {
     if (metrics.has(event)) return
     metrics.add(event)
-    fetch('/api/coin-events/' + (challenge ? 'challenge' : 'table') + '/' + event, {
+    fetch('/api/coin-events/' + source + '/' + event, {
       method: 'POST',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -91,7 +121,6 @@ export function start(startInEditor = false) {
     )
   )
   edit.textContent = t('Build a table', 'Criar mesa')
-  share.textContent = t('Challenge a friend', 'Desafiar alguém')
   next.textContent = t('Next table', 'Próxima mesa')
   test.textContent = t('Test my shot', 'Testar minha tacada')
   $('#cancel').textContent = t('Cancel', 'Cancelar')
@@ -102,29 +131,83 @@ export function start(startInEditor = false) {
   piece.setAttribute('aria-label', t('Selected piece', 'Peça selecionada'))
   link.setAttribute('aria-label', t('Challenge link', 'Link do desafio'))
   $('#tables').setAttribute('aria-label', t('Choose a table', 'Escolher mesa'))
+  $('#personal p').textContent = t(
+    'Your last 6 creations on this device',
+    'Suas últimas 6 criações neste aparelho'
+  )
+  function preview(button, entry) {
+    const thumbnail = document.createElement('canvas')
+    thumbnail.width = 240
+    thumbnail.height = 180
+    thumbnail.setAttribute('aria-hidden', 'true')
+    paint(thumbnail, entry.spring, launch({ vx: 0, vy: 0 }), null, false, [], {
+      coin: entry.coin,
+      color: entry.color,
+      segments: entry.walls.map(segment)
+    })
+    button.append(thumbnail, document.createElement('span'))
+  }
+  function select(index, own = null, target = null) {
+    load(index, own, target)
+    $('#gallery').open = false
+    canvas.focus({ preventScroll: true })
+    canvas.scrollIntoView({ block: 'center' })
+  }
+  function showPersonal() {
+    $('#personal').hidden = !recent.length
+    $('#personal nav').replaceChildren(
+      ...recent.map((hash, i) => {
+        const button = document.createElement('button')
+        preview(button, { ...decode(hash), color: '#276461' })
+        button.querySelector('span').textContent = t('My table ', 'Minha mesa ') + (i + 1)
+        button.onclick = () => select(-1, hash)
+        return button
+      })
+    )
+  }
+  showPersonal()
+  const suggest = community(t, preview, select)
   const nav = tables.map((entry, i) => {
     const b = document.createElement('button')
     b.type = 'button'
     b.title = entry.name[Number(pt)]
     b.onclick = () => load(i)
-    $('#tables').append(b)
+    if (i < tour.length) $('#tables').append(b)
+    else {
+      preview(b, entry)
+      b.onclick = () => select(i)
+      $('#bonus').append(b)
+    }
     return b
   })
   function refresh() {
     const editing = phase === 'edit'
     tools.hidden = !editing
-    edit.hidden = editing || phase === 'rolling' || (id === -1 && !solved && !custom)
+    edit.hidden = editing || phase === 'rolling' || (id === -1 && !solved && !custom && !personal)
+    $('#gallery').hidden = editing || phase === 'rolling'
+    const cleared = gallery.filter((_, i) => completed.has(tour.length + i)).length
+    $('#gallery summary').textContent =
+      t('Table gallery', 'Galeria de mesas') + ' · ' + cleared + '/' + gallery.length
     next.hidden = phase !== 'won' || custom || id < 0 || id === tables.length - 1
     share.hidden = !proof || phase !== 'won'
-    $('#table-name').textContent = custom
-      ? t('Your table', 'Sua mesa')
-      : id < 0
-        ? t('Friend’s table', 'Mesa de um amigo')
-        : tables[id].name[Number(pt)]
+    again.hidden = phase !== 'won'
+    suggest((custom || personal) && phase === 'won' ? proof : '')
+    duel.update(custom ? null : opponent, ball.tick)
+    share.textContent =
+      opponent && !opponent.title && !custom
+        ? t('Send rematch', 'Enviar revanche')
+        : t('Challenge a friend', 'Desafiar alguém')
+    $('#table-name').textContent =
+      custom || personal
+        ? t('Your table', 'Sua mesa')
+        : id < 0
+          ? opponent?.title || t('Friend’s table', 'Mesa de um amigo')
+          : tables[id].name[Number(pt)]
     $('#counter').textContent = t('Shots', 'Tacadas') + ' · ' + attempts
     $('#banks').textContent = t('Banks', 'Tabelas') + ' · ' + ball.hits
     nav.forEach((b, i) => {
-      b.textContent = String(i + 1) + (completed.has(i) ? ' ✓' : '')
+      const label = i < tour.length ? b : b.querySelector('span')
+      label.textContent = (i < tour.length ? String(i + 1) : b.title) + (completed.has(i) ? ' ✓' : '')
       b.setAttribute(
         'aria-label',
         t('Table ', 'Mesa ') +
@@ -159,6 +242,7 @@ export function start(startInEditor = false) {
       segments: table.walls.map(segment)
     })
     const g = canvas.getContext('2d')
+    if (phase === 'won' && opponent && !custom) duel.compare(g, table, opponent, shot)
     if (phase === 'ready' && lastPath.length) {
       g.fillStyle = '#fff3c066'
       for (const p of lastPath) g.fillRect(p.x - 1, p.y - 1, 2, 2)
@@ -178,25 +262,31 @@ export function start(startInEditor = false) {
     ball = launch({ vx: 0, vy: 0 })
     trail = []
   }
-  function load(index) {
+  function load(index, own = null, target = null) {
+    opponent = target
+    personal = own
     cancelAnimationFrame(frameJob)
     pointer = null
     id = index
-    base = clone(id < 0 ? challenge : tables[id])
+    base = clone(personal ? decode(personal) : opponent ? opponent.table : tables[id])
     table = clone(base)
     prepared = prepare(table)
     color = id < 0 ? '#276461' : tables[id].color
     phase = 'ready'
     custom = false
     solved = false
-    proof = ''
+    proof = personal || ''
     attempts = 0
     lastPath = []
     aim = { vx: 96, vy: -48 }
     link.hidden = true
     resetBall()
-    hint.textContent =
-      (id < 0 ? t('A friend banked this coin. Your turn. ', 'Alguém já pegou essa moeda. Sua vez. ') : '') + playHint
+    hint.textContent = opponent
+      ? t(
+          'Beat the shot time. Only the ball’s travel counts. Drag and release to shoot.',
+          'Bata o tempo da tacada. Só vale o tempo da bola em movimento. Arraste e solte para jogar.'
+        )
+      : playHint
     refresh()
     draw()
   }
@@ -211,7 +301,15 @@ export function start(startInEditor = false) {
   }
   let snapshot
   function openEditor() {
-    snapshot = { table: clone(table), custom, solved, phase, proof, ball: { ...ball } }
+    snapshot = {
+      table: clone(table),
+      custom,
+      solved,
+      phase,
+      proof,
+      ball: { ...ball },
+      hint: hint.textContent
+    }
     custom = true
     phase = 'edit'
     proof = ''
@@ -230,6 +328,7 @@ export function start(startInEditor = false) {
   }
   piece.onchange = () => {
     selected = piece.value
+    refresh()
     draw()
   }
   function move(x, y) {
@@ -238,12 +337,14 @@ export function start(startInEditor = false) {
     draw()
   }
   $('#turn').onclick = () => {
+    if (phase !== 'edit' || !selected.startsWith('wall') || !selectedPoint()) return
     const w = selectedPoint()
     w.angle = (w.angle + 1) % 4
     refresh()
     draw()
   }
   $('#remove').onclick = () => {
+    if (phase !== 'edit' || !selected.startsWith('wall') || !selectedPoint()) return
     table.walls.splice(Number(selected.slice(4)), 1)
     selected = 'coin'
     options()
@@ -262,13 +363,13 @@ export function start(startInEditor = false) {
     ;({ custom, solved, phase, proof, ball } = snapshot)
     table = snapshot.table
     prepared = prepare(table)
-    hint.textContent = phase === 'won' ? t('Coin collected!', 'Pegou a moeda!') : playHint
+    hint.textContent = snapshot.hint
     refresh()
     draw()
   }
   test.onclick = () => {
     if (layoutError(table)) return
-    if (JSON.stringify(table) === JSON.stringify(base)) {
+    if (layoutKey(table) === layoutKey(base)) {
       $('#rule').textContent = t(
         'Change the layout before testing your challenge.',
         'Altere a mesa antes de testar seu desafio.'
@@ -287,6 +388,15 @@ export function start(startInEditor = false) {
     refresh()
     draw()
   }
+  again.onclick = () => {
+    phase = 'ready'
+    link.hidden = true
+    resetBall()
+    hint.textContent = t('Previous shot · ', 'Tacada anterior · ') + duel.time(verifyShot(proof).ticks)
+    refresh()
+    draw()
+    canvas.focus({ preventScroll: true })
+  }
   edit.onclick = openEditor
   next.onclick = () => load(id + 1)
   function shoot() {
@@ -298,9 +408,14 @@ export function start(startInEditor = false) {
     lastPath = []
     path = []
     attempts++
+    // Attribute the first-shot funnel to the board actually played.
+    if (!totalShots) {
+      source = !custom && opponent ? (opponent.title ? 'community' : 'challenge') : 'table'
+      firstLayout = layoutKey(table)
+    }
     totalShots++
     count('shot')
-    if (firstMiss) count('retry')
+    if (firstMiss && firstLayout === layoutKey(table)) count('retry')
     ticksLeft = 0
     lastFrame = null
     refresh()
@@ -320,27 +435,29 @@ export function start(startInEditor = false) {
       }
     }
     $('#banks').textContent = t('Banks', 'Tabelas') + ' · ' + ball.hits
+    if (opponent && !custom) duel.update(opponent, ball.tick)
     if (ball.result === 'moving') frameJob = requestAnimationFrame(frame)
     else if (ball.result === 'won') {
       phase = 'won'
       solved = true
-      if (custom) proof = encode(table, shot)
-      else if (id >= 0) {
+      proof = encode(table, shot)
+      if (firstLayout === layoutKey(table)) count('win')
+      if (custom) {
+        recent = [proof, ...recent.filter(hash => layoutKey(decode(hash)) !== layoutKey(table))].slice(0, 6)
+        try {
+          localStorage.setItem(personalKey, JSON.stringify(recent))
+        } catch {}
+        showPersonal()
+      } else if (id >= 0) {
         completed.add(id)
         try {
           localStorage.setItem('tabcade.coin.tour.2', JSON.stringify([...completed]))
         } catch {}
       }
-      hint.textContent = custom
-        ? t(
-            'You proved it. Send this bank shot to a friend.',
-            'Você provou que dá. Mande a tabela para alguém.'
-          )
-        : t('Coin collected!', 'Pegou a moeda!') +
-          ' ' +
-          (id >= 0 && completed.size === 6
-            ? t('Six tables cleared.', 'Seis mesas concluídas.')
-            : t('Build your own challenge.', 'Crie o seu desafio.'))
+      hint.textContent = duel.result(custom ? null : opponent, ball.tick)
+      if (custom) hint.textContent += t(' · Table solved!', ' · Mesa resolvida!')
+      else if (!opponent && id >= 0 && completed.size === tables.length)
+        hint.textContent += t(' · All tables cleared!', ' · Todas as mesas concluídas!')
       refresh()
     } else {
       if (totalShots === 1) {
@@ -359,14 +476,15 @@ export function start(startInEditor = false) {
     draw()
   }
   share.onclick = async () => {
-    if (!proof) return
+    if (!proof || phase !== 'won') return
+    if (firstLayout === layoutKey(table)) count('invite')
     const url = new URL(pt ? '/pt/play/grab-that-coin' : '/play/grab-that-coin', location.origin)
     url.hash = proof
     if (navigator.share) {
       try {
         await navigator.share({
           title: 'Grab That Coin',
-          text: t('Can you bank this shot?', 'Consegue fazer essa tabela?'),
+          text: t('Can you beat my shot?', 'Consegue bater minha tacada?') + ' · ' + duel.time(ball.tick),
           url: url.href
         })
         return
@@ -459,7 +577,7 @@ export function start(startInEditor = false) {
       }
     }
   }
-  load(id)
+  load(id, null, challenge)
   if (startInEditor) openEditor()
   else if (location.hash && !challenge)
     hint.textContent =

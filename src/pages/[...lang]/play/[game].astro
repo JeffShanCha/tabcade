@@ -1,9 +1,11 @@
 ---
+import { features, followUps } from '../../../editorial';
 import { Image } from 'astro:assets';
+import Triathlon from '../../../components/Triathlon.astro';
 import AdSlot from '../../../components/AdSlot.astro';
-import ArcadeCard from '../../../components/ArcadeCard.astro';
+import Icon from '../../../components/Icon.astro';
 import Base from '../../../layouts/Base.astro';
-import { arcadeGames, inLang, type ArcadeGame } from '../../../arcade';
+import { arcadeGames, triathlon, inLang, type ArcadeGame } from '../../../arcade';
 import { langParams, localize, strings } from '../../../i18n';
 
 export const getStaticPaths = () =>
@@ -11,7 +13,10 @@ export const getStaticPaths = () =>
 
 const game = inLang((Astro.props as { game: ArcadeGame }).game, Astro.currentLocale);
 const t = strings(Astro.currentLocale);
+const pt = game.lang === 'pt-BR';
+const local = game.provider === 'Tabcade';
 const isPlaygama = game.provider === 'Playgama';
+const inTour = triathlon.includes(game.slug);
 const isCoinGame = game.slug === 'grab-that-coin';
 const playerNote = {
   Playgama: t.notePlaygama,
@@ -20,34 +25,49 @@ const playerNote = {
 }[game.provider];
 // An iframe permission defaults to the source origin; allow the publisher's redirect too.
 const gamepad = game.playerRedirectOrigin ? `gamepad 'src' ${game.playerRedirectOrigin}` : 'gamepad';
-const otherGames = arcadeGames.filter((other) => other.id !== game.id);
-const more = [
-  ...otherGames.filter((other) => other.genre === game.genre),
-  ...otherGames.filter((other) => other.genre !== game.genre),
-].slice(0, 4);
+// Rotate within each genre so every title has a path back from its peers.
+const position = arcadeGames.findIndex(g => g.id === game.id);
+const others = [...arcadeGames.slice(position + 1), ...arcadeGames.slice(0, position)];
+const related = others.filter(g => g.genre === game.genre && (!game.mobile || g.mobile));
+const daily = others.filter(g => g.daily);
+const feature = features[game.slug];
+const nextSlug = feature?.next ?? followUps[game.slug];
+const next = others.filter(g => g.slug === nextSlug && (!game.mobile || g.mobile));
+const more = [...new Set([
+  ...(game.daily ? daily.slice(0,1) : []), ...related.slice(0,2), ...next, ...related.slice(2,3),
+  ...others.filter(g => !game.mobile || g.mobile), ...others,
+])].slice(0,5).map(other => inLang(other, game.lang));
 ---
-<Base title={t.seoPlay(game.title)} description={t.seoPlayDesc(game.title, game.description, game.mobile)} image={game.cover.src}>
+<Base title={feature?.[pt ? 'pt' : 'en'] ?? t.seoPlay(game.title)} description={feature ? game.description : t.seoPlayDesc(game.title, game.description, game.mobile)} image={game.cover.src}>
   <a href={localize('/', game.lang)}>{t.backArcade}</a>
 
-  <article>
+  <div class="layout">
+  <article data-game-slug={game.slug} data-local={local || undefined}>
+    <div class="stage">
+
     <header class="game-header">
       <div>
         <h1>{game.title}</h1>
         <p class="muted">{game.genreLabel} · {t.by(game.developer)}</p>
       </div>
-      <button class="btn ghost" type="button" data-save={game.id} aria-pressed="false">{t.save}</button>
+      <div class="tools">
+        <button data-icon data-save={game.id} aria-pressed="false" aria-label={t.saveAria(game.title)}><Icon name="save"/></button>
+        <button id="expand" aria-pressed="false" data-open={pt ? 'Ampliar' : 'Expand'} data-close={pt ? 'Sair' : 'Exit'}><Icon name="expand"/><span>{pt ? 'Ampliar' : 'Expand'}</span></button>
+      </div>
     </header>
 
+    <a id="today" hidden href={localize(game.path, game.lang)}></a>
     {isCoinGame ? (
       <div class="coin-player" data-coin-player>
         <noscript>{t.enableJs}</noscript>
       </div>
-    ) : (<div class:list={['player', { 'player-2048': game.provider === 'Tabcade', 'player-word': game.slug === 'tabword' || game.slug === 'tabwing' }]} data-player data-day-link={game.slug === 'cat-from-402' || undefined}>
+    ) : (<div class:list={['player', { 'player-2048': game.provider === 'Tabcade', 'player-word': game.slug === 'tabword' || game.slug === 'tabwing' }]} data-player data-day-link={game.daily || undefined}>
       <div class="player-cover">
         <Image src={game.cover} alt="" width={1200} priority />
         <div class="player-intro">
           <button class="btn" type="button" data-start hidden>{t.startGame}</button>
           <noscript><a class="btn" href={game.sourceUrl}>{t.openPlayer}</a></noscript>
+          {!game.mobile && <strong>{pt ? 'Recomendado para computador com teclado e mouse.' : 'Best on a computer with a keyboard and mouse.'}</strong>}
           <p>{playerNote}</p>
         </div>
       </div>
@@ -55,13 +75,16 @@ const more = [
         <iframe src={game.embedUrl} title={t.playTitle(game.title)} allow={`autoplay; fullscreen; clipboard-write; accelerometer; gyroscope; screen-wake-lock; web-share; payment; encrypted-media; storage-access; ${gamepad}`} allowfullscreen></iframe>
       </template>
     </div>)}
-    <p class="player-links">
+    <div class="player-links">
+      {inTour && <a data-next-leg hidden></a>}
+      <button id="retry" hidden>{pt ? 'Recarregar jogo' : 'Reload game'}</button>
       <a data-full-player href={game.sourceUrl} target="_blank" rel="noopener">{isPlaygama ? t.openPlaygama : t.openPlayer}</a>
       {isPlaygama && <a href="https://playgama.com/confidential" target="_blank" rel="noopener">{t.playgamaPrivacy}</a>}
       {game.sourceCodeUrl && <a href={game.sourceCodeUrl} target="_blank" rel="noopener">{t.sourceCode}</a>}
       {game.license && <a href={game.license.url}>{game.license.name}</a>}
-    </p>
-
+    </div>
+    </div>
+    {inTour && <Triathlon slug={game.slug}/>}
     <div class="instructions">
       <p>{game.description}</p>
       <h2>{t.howToPlay}</h2>
@@ -69,21 +92,63 @@ const more = [
     </div>
   </article>
 
-  {/* Only Tabcade's own games carry AdSense; Playgama players already run their own ads. */}
-  {game.provider === 'Tabcade' && <AdSlot />}
-
-  <section aria-labelledby="more-title">
-    <h2 id="more-title">{t.moreGames}</h2>
-    <ul class="grid">{more.map((other) => <ArcadeCard game={other} />)}</ul>
-  </section>
+  <aside aria-labelledby="more-title">
+    <h2 id="more-title"><Icon name="play"/>{pt ? 'Jogue a seguir' : 'Up next'}</h2>
+    {more.map(other => <a href={localize(other.path, game.lang)}>
+      <Image src={other.cover} alt="" width={200} loading="lazy"/>
+      <span>{other.title}<small>{other.genreLabel}</small></span><Icon name="right"/>
+    </a>)}
+  </aside>
+  </div>
+  {local && <AdSlot/>}
 </Base>
 
 <script>
+  import { remember } from "../../../recent";
+  const slug = document.querySelector<HTMLElement>("[data-game-slug]")!.dataset.gameSlug!;
+  const stage = document.querySelector<HTMLElement>('.stage')!;
+  const expand = document.querySelector<HTMLButtonElement>('#expand')!;
+  const retry = document.querySelector<HTMLButtonElement>('#retry')!;
+  const local = !!document.querySelector('[data-local]');
+  function zoom(on: boolean) {
+    stage.classList.toggle('expanded', on);
+    expand.setAttribute('aria-pressed', String(on));
+    expand.querySelector('span')!.textContent = (on ? expand.dataset.close : expand.dataset.open)!;
+    for (const el of document.querySelectorAll<HTMLElement>('body > header, body > footer, main > a, .layout > aside, [data-triathlon], .instructions, main > .ad')) el.inert = on;
+    if (!on) expand.focus();
+  }
+  function escape(e: KeyboardEvent) {
+    if (e.key === 'Escape' && stage.classList.contains('expanded')) zoom(false);
+  }
+  expand.onclick = () => zoom(!stage.classList.contains('expanded'));
+  document.addEventListener('keydown', escape);
+  function mounted(frame: HTMLIFrameElement) {
+    retry.hidden = false;
+    retry.onclick = () => {
+      // Remount even when the current URL includes a challenge fragment.
+      if (coinPlayer) { loadTable(); return; }
+      const replacement = frame.cloneNode(false) as HTMLIFrameElement;
+      mounted(replacement);
+      frame.replaceWith(replacement);
+      replacement.focus();
+    };
+    if (local) frame.addEventListener('load', () => {
+      frame.contentDocument?.addEventListener('keydown', escape);
+    });
+    remember(slug);
+  }
+  window.addEventListener('message', event => {
+    if (!local || event.origin !== location.origin || event.source !== stage.querySelector('iframe')?.contentWindow || event.data?.type !== 'edition') return;
+    const notice = document.querySelector<HTMLAnchorElement>('#today')!;
+    notice.hidden = event.data.current;
+    notice.textContent = event.data.day + (document.documentElement.lang === 'pt-BR' ? ' · Jogar o de hoje →' : ' · Play today’s →');
+  });
   const coinPlayer = document.querySelector<HTMLElement>('[data-coin-player]');
+  let loadTable: () => void;
   if (coinPlayer) {
     const open = document.querySelector<HTMLAnchorElement>('[data-full-player]')!;
     let observer: ResizeObserver | undefined;
-    const loadTable = () => {
+    loadTable = () => {
       observer?.disconnect();
       const url = new URL(open.pathname + open.search, location.origin);
       url.hash = location.hash.length <= 32 ? location.hash : 'invalid';
@@ -101,6 +166,7 @@ const more = [
       });
       frame.src = url.href;
       coinPlayer.replaceChildren(frame);
+      mounted(frame);
     };
     loadTable();
     window.addEventListener('hashchange', loadTable);
@@ -112,7 +178,7 @@ const more = [
   if (player && start && frame instanceof HTMLIFrameElement) {
     if (player.hasAttribute('data-day-link')) {
       const day = new URLSearchParams(location.search).get('day');
-      if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
+      if (day && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day)) {
         const url = new URL(frame.getAttribute('src')!, location.origin);
         url.searchParams.set('day', day);
         frame.src = url.href;
@@ -120,11 +186,17 @@ const more = [
         if (full) full.href = url.href;
       }
     }
-    start.hidden = false;
-    start.addEventListener('click', () => {
+    function launch() {
+      if (!player || !(frame instanceof HTMLIFrameElement)) return;
+      mounted(frame);
       player.replaceChildren(frame);
-      frame.focus();
-    }, { once: true });
+      if (!local) frame.focus();
+    }
+    if (local) launch();
+    else {
+      start.hidden = false;
+      start.addEventListener('click', launch, { once:true });
+    }
   }
 </script>
 
@@ -140,20 +212,53 @@ const more = [
   .player-intro p { margin: 12px 0 0; font-size: .875rem; }
   iframe { width: 100%; height: 100%; border: 0; }
   iframe:focus-visible { outline-offset: -4px; }
-  .player-2048:has(iframe) { aspect-ratio: auto; height: 720px; background: #faf8ef; }
-  .player-word:has(iframe) { background: #1b1631; }
-  .player-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-size: .875rem; }
-  .instructions { max-width: 66ch; }
-  .instructions h2 { margin-top: 20px; }
-  .instructions p { margin: 8px 0 0; }
 
-  @media (max-width: 600px) {
-    .player { min-height: 320px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .layout { display:grid; grid-template-columns:minmax(0,2.25fr) minmax(275px,1fr); align-items:start; gap:20px; margin-top:14px; }
+  .stage,aside { background:var(--card); border:1px solid var(--line); border-radius:18px; min-width:0; }
+  article { min-width:0; }
+  .game-header { flex-wrap:nowrap; align-items:center; padding:12px 16px; margin:0; }
+  h1 { font-size:clamp(1.2rem,2vw,1.75rem); margin:0; overflow-wrap:anywhere; }
+  .game-header p { font-size:.9rem; }
+  .tools,.tools button,.player-links,aside a,aside h2 { display:flex; align-items:center; gap:9px; }
+  .tools button { border-radius:10px; padding:9px; min-height:42px; background:none; color:inherit; border:1px solid #ffffff45; font:inherit; cursor:pointer; }
+  .tools button:hover,.tools [aria-pressed=true],aside a:hover,aside h2 :global(svg) { color:var(--coin); }
+  [data-save][aria-pressed=true] :global(svg) { fill:currentColor; }
+  #today { padding:6px 14px; display:block; color:var(--coin); }
+  .player-2048:has(iframe) { aspect-ratio:auto; height:clamp(600px,78dvh,780px); background:#faf8ef; }
+  .player-word:has(iframe) { background:var(--bg); }
+  .player-links { padding:10px 16px; font-size:.9rem; gap:8px 16px; flex-wrap:wrap; }
+  [data-next-leg] { color:var(--coin);font-weight:700; }
+  #retry { color:var(--link); text-decoration:underline; background:none; border:0; padding:0; font:inherit; cursor:pointer; }
+  aside { padding:18px; }
+  aside h2 { margin:0 0 10px; }
+  aside a { color:inherit; font:700 1rem var(--display); padding:8px 0; text-decoration:none; }
+  aside img { width:32%; height:auto; aspect-ratio:16/9; border-radius:9px; object-fit:cover; }
+  aside span { flex:1; overflow-wrap:anywhere; }
+  aside small { display:block; color:var(--muted); margin-top:4px; font:400 .875rem Atkinson,sans-serif; }
+  .instructions { max-width:66ch; }
+  .instructions h2 { margin-top:20px; }
+  .instructions p { margin:10px 0; }
+  .stage.expanded { position:fixed; inset:0; z-index:20; border:0; border-radius:0; display:flex; flex-direction:column; overflow:auto; }
+  :global(body:has(.stage.expanded)) { overflow:hidden; }
+  .expanded .player { flex:1; min-height:180px; aspect-ratio:auto; height:auto; }
+  .expanded .coin-player { flex-shrink:0; }
+  .expanded .game-header { position:sticky; top:0; z-index:2; background:var(--card); }
+  @media(max-width:900px){.layout{grid-template-columns:1fr}aside img{max-width:115px}}
+  @media(max-width:600px){
+    .player { min-height:300px; }
+    .player-2048:has(iframe){height:clamp(490px,72dvh,650px)}
+    .game-header{padding:8px;gap:5px}.game-header p{display:none}.tools{gap:5px}
+    .tools button{padding:6px;font-size:.875rem}
+    .player-links{font-size:.82rem;padding:8px}
+    .layout{margin-top:8px}
+    :global(body:has(.stage) .top){padding:8px 16px;gap:4px}
+    :global(body:has(.stage) .top nav a){padding:4px 6px;font-size:.9rem}
   }
-
-  @media (max-width: 554px) {
-    .player-2048:has(iframe) { height: 540px; }
-    .player-word:has(iframe) { height: 720px; }
+  @media(max-height:500px){
+    .expanded .game-header p{display:none}
+    .expanded .game-header{padding:3px 10px}
+    .expanded .player-links{padding:5px 12px;font-size:.8rem}
+    .expanded .player:has(iframe){height:auto;min-height:200px}
+    .expanded .coin-player { flex:1; min-height:190px; height:auto !important; }
   }
 </style>

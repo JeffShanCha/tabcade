@@ -29,9 +29,8 @@
   if (!/[?&]daily\b/.test(location.search)) return;
   var T = window.tabcadeT;
 
-  var d = new Date();
-  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-  var day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  var edition = dailyEdition(T.path);
+  var day = edition.day;
   window.tabcadeDaily = day;
 
   // mulberry32, seeded from the date string.
@@ -49,13 +48,18 @@
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   window.tabcadeDailyReseed = reseed;
+  window.tabcadeDailyState = function () { return state; };
+  window.tabcadeDailyRestore = function (saved) {
+    // Older saves have a board but no generator state. Keep that board.
+    if (Number.isInteger(saved)) state = saved | 0;
+  };
 
   document.addEventListener('DOMContentLoaded', function () {
     document.title = 'Daily 2048 · ' + day;
     document.querySelector('.title').textContent = T.daily;
-    document.querySelector('.game-intro').innerHTML = T.same + '<strong>' + day + '</strong>.';
+    document.querySelector('.game-intro').innerHTML = (edition.isToday() ? T.same : '') + '<strong>' + day + '</strong>.';
 
-    var share = document.createElement('a');
+    var share = document.createElement('button');
     share.className = 'share-button';
     share.textContent = T.share;
     document.querySelector('.game-message .lower').appendChild(share);
@@ -64,9 +68,8 @@
       var score = document.querySelector('.score-container').firstChild.textContent;
       var best = 0;
       document.querySelectorAll('.tile-inner').forEach(function (t) { best = Math.max(best, +t.textContent); });
-      var text = 'Tabcade Daily 2048 · ' + day + '\n' + score + T.points + best + '\n' + location.origin + T.path;
-      if (navigator.share) navigator.share({ text: text }).catch(function () {});
-      else navigator.clipboard.writeText(text).then(function () { share.textContent = T.copied; });
+      var text = 'Tabcade Daily 2048 · ' + day + '\n' + score + T.points + best;
+      edition.share(text, this, T.copied);
     });
   });
 })();

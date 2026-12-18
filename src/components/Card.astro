@@ -15,10 +15,12 @@ const genre = genreLabel(g.genre, Astro.currentLocale);
   data-text={`${searchText(g)} ${genre.toLowerCase()} indie`}
   data-genre={g.genre}
   data-indie="1"
+  data-featured={g.featured ? '1' : ''}
+  data-daily={g.tags.includes('daily') ? '1' : ''}
   data-mobile={g.mobile ? '1' : ''}
-  data-multiplayer={g.multiplayer !== 'none' ? '1' : ''}
+  data-multiplayer={g.multiplayer && g.multiplayer !== 'none' ? '1' : ''}
   data-ai={isAi(g) ? '1' : ''}
-  data-needs={g.needs ? '1' : ''}
+  data-needs={g.needs === '' ? '' : '1'}
   data-noads={g.ads === false ? '1' : ''}
 >
   <a href={localize(`/games/${g.id}`, lang(Astro.currentLocale))} class="game-link">
@@ -26,6 +28,8 @@ const genre = genreLabel(g.genre, Astro.currentLocale);
     <span class="game-details">
       <span class="game-title">{g.title}</span>
       <span class="muted game-genre"><span class="badge">{t.indie}</span> {genre} · {t.by(g.dev.name)}</span>
+      {g.descriptionPt && <span class="pitch">{Astro.currentLocale === 'pt-BR' ? g.descriptionPt : g.description}</span>}
+      <span class="details-link">{Astro.currentLocale === 'pt-BR' ? 'Ver ficha →' : 'Game details →'}</span>
     </span>
   </a>
   <div class="actions">
@@ -35,6 +39,7 @@ const genre = genreLabel(g.genre, Astro.currentLocale);
 </li>
 
 <style>
+  .pitch { font-size:.93rem; line-height:1.3; margin-block:4px; }
   .indie-card { min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
   .game-link { display: grid; flex: 1; grid-template-rows: auto 1fr; color: var(--text); text-decoration: none; border-radius: 12px; }
   .game-link :global(.thumb) { border-radius: 11px 11px 0 0; }
@@ -43,6 +48,8 @@ const genre = genreLabel(g.genre, Astro.currentLocale);
   .game-genre { font-size: .875rem; }
   .badge { display: inline-block; padding: 0 6px; border-radius: 5px; background: #ff5d8f; color: #2a0614; font-size: .75rem; font-weight: 700; }
   .game-link:hover { box-shadow: 0 0 0 1px var(--coin); }
-  .actions { display: flex; gap: 8px; margin: 0 12px 12px; }
-  .actions .btn { padding: 6px 12px; }
+  .details-link { font-size:.875rem; color:var(--link); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 12px 12px; }
+  .actions .btn { flex: 1 1 auto; min-height: 44px; padding: 6px 6px; font-size:.94rem; }
+  .game-genre { overflow-wrap: anywhere; }
 </style>

@@ -1,5 +1,6 @@
 ---
-import AdSlot from '../../../components/AdSlot.astro';
+import { features } from '../../../editorial';
+import { arcadeGames, inLang } from '../../../arcade';
 import Cover from '../../../components/Cover.astro';
 import Base from '../../../layouts/Base.astro';
 import { games, isAi, sourceLabel, type Game } from '../../../games';
@@ -11,44 +12,63 @@ export const getStaticPaths = () =>
 const { game: g } = Astro.props as { game: Game };
 const t = strings(Astro.currentLocale);
 const l = lang(Astro.currentLocale);
+const description = l === 'pt-BR' && g.descriptionPt || g.description;
+const feature = g.listed ? features[g.id] : undefined;
+const next = arcadeGames.find(game => game.slug === feature?.next);
 const yesNo = (v: boolean | 'unknown') => (v === 'unknown' ? t.notChecked : v ? t.yes : t.no);
 const aiText = g.ai === undefined ? t.notStated : g.ai === false ? t.no : g.ai === true ? t.yes : `${t.yes}: ${g.ai.join(', ')}`;
 const facts = [
   [t.fGenre, genreLabel(g.genre, l)],
   [t.fStage, g.stage],
-  [t.fTouch, g.mobile ? t.yes : t.no],
-  [t.fMulti, { none: t.no, local: t.local, online: t.online }[g.multiplayer]],
+  [t.fTouch, yesNo(g.mobile ?? 'unknown')],
+  [t.fMulti, !g.multiplayer ? t.notStated : { none: t.no, local: t.local, online: t.online }[g.multiplayer]],
   [t.fMadeAi, aiText],
   [t.fAds, yesNo(g.ads)],
   [t.fPurchases, yesNo(g.purchases)],
-  [t.fNeeds, g.needs || t.nothingNeeded],
+  [t.fNeeds, g.needs === undefined ? t.notStated : g.needs || t.nothingNeeded],
   [t.fAdded, g.added.toISOString().slice(0, 10)],
 ].filter(([, v]) => v);
 ---
-<Base title={t.seoIndie(g.title, g.dev.name.startsWith('Unknown') ? undefined : g.dev.name)} description={t.seoIndieDesc(g.title, g.description)} image={g.cover?.src}>
+<Base noindex={!g.listed} title={feature?.[l === 'en' ? 'en' : 'pt'] ?? t.seoIndie(g.title, g.dev.name.startsWith('Unknown') ? undefined : g.dev.name)} description={g.listed && !feature ? t.seoIndieDesc(g.title, description) : description} image={g.cover?.src}>
   <p><a href={localize('/?indie', l)}>{t.allIndies}</a></p>
   <article class="game">
-    <Cover game={g} width={960} alt={t.screenshotOf(g.title)} />
+    <div>
+      <Cover game={g} width={960} alt="" />
+      {g.illustrated && <small class="muted">
+        <a href={localize('/about', l) + '#artwork'}>{l === 'en' ? 'Tabcade illustration · Twemoji credits' : 'Ilustração do Tabcade · Créditos do Twemoji'}</a>
+      </small>}
+      {g.cover && g.coverCredit && <small class="muted">
+        {l === 'en' ? 'Cover by ' : 'Capa de '}
+        <a href={g.coverSource} rel="noopener">{g.coverCredit}</a>
+        {g.coverNotice && <> · <a href={g.coverNotice}>{l === 'en' ? 'License' : 'Licença'}</a></>}
+      </small>}
+    </div>
     <div>
       <h1>{g.title}</h1>
       <p class="credit">{t.by('')}<a href={localize(`/dev/${g.devId}`, l)}>{g.dev.name}</a></p>
-      <p>{g.description}</p>
+      {!g.listed && <p>{l === 'en' ? 'Archived listing. This link is no longer in the game catalog.' : 'Ficha arquivada. Este link saiu do catálogo de jogos.'}</p>}
+      <p>{description}</p>
       <p class="actions">
-        <a class="btn" href={g.play_url} target="_blank" rel="noopener">{t.playDevSite}</a>
+        {g.listed
+          ? <a class="btn" href={g.play_url} target="_blank" rel="noopener">{t.playDevSite}</a>
+          : <a class="btn" href={localize('/?indie', l)}>{l === 'en' ? 'Discover other games' : 'Conhecer outros jogos'}</a>}
         <button class="btn ghost" type="button" data-save={g.id} aria-pressed="false">{t.save}</button>
       </p>
+      {next && <p>{l === 'en' ? 'Also on Tabcade' : 'Jogue também no Tabcade'} · <a href={localize(next.path, l)}>{inLang(next, l).title}</a></p>}
       <ul class="links">
+        <li><a href={localize('/about', l) + '#artwork'}>{l === 'en' ? 'Request a cover change or removal' : 'Solicitar troca ou remoção da capa'}</a></li>
         {g.page_url && <li><a href={g.page_url} rel="noopener">{t.gamePage}</a></li>}
         {g.source_url && <li><a href={g.source_url} rel="noopener">{t.originalPost(sourceLabel(g.source_url))}</a></li>}
         {g.source_code && <li><a href={g.source_code} rel="noopener">{t.sourceCodeLink}</a></li>}
         {g.dev.url && <li><a href={g.dev.url} rel="noopener">{t.devSite(g.dev.name)}</a></li>}
+        <li><a href={'https://github.com/gugutz/tabcade/issues/new?' + new URLSearchParams({ title: g.id + ' · ' + (l === 'en' ? 'Game report' : 'Problema no jogo'), body: l === 'en' ? 'What happened? Include the device and browser.' : 'O que aconteceu? Inclua o aparelho e o navegador.' })} target="_blank" rel="noopener">{l === 'en' ? 'Report a problem ↗' : 'Reportar problema ↗'}</a></li>
       </ul>
       <dl>{facts.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>
       {g.tags.length > 0 && <ul class="chips">{g.tags.map((t) => <li>{t}</li>)}</ul>}
       <p class="muted small">{t.somethingWrong} <a href={`https://github.com/gugutz/tabcade/edit/main/games/${g.id}.yaml`}>{t.editManifest}</a> (<code>games/{g.id}.yaml</code>).</p>
     </div>
   </article>
-  <AdSlot />
+
 </Base>
 
 <style>

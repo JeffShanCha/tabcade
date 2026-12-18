@@ -2,8 +2,11 @@
 title: "ECHO"
 play_url: https://play-echo.com/
 source_url: https://news.ycombinator.com/item?id=50758952
-description: "Survive your own past movements. Play a shared ECHO challenge and create the echoes you will face next."
-genre: other
+description: "Grab sparks and dodge the ghosts of your last run. Share a code to race the same course."
+descriptionPt: "Colete faíscas e desvie dos rastros das rodadas anteriores. Compartilhe um código para disputar o mesmo percurso."
+tags: [arcade, reflexes, survival]
+needs: ""
+genre: arcade
 ads: unknown
 purchases: unknown
 added: 2026-12-04

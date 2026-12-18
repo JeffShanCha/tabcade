@@ -1,0 +1,43 @@
+---
+import { Image } from 'astro:assets';
+import { arcadeGames, triathlon, inLang } from '../arcade';
+import { localize } from '../i18n';
+
+const {slug} = Astro.props;
+const pt = Astro.currentLocale === 'pt-BR';
+const entries = triathlon.map(id => inLang(arcadeGames.find(g => g.slug === id)!, Astro.currentLocale));
+---
+<section data-triathlon>
+  <h2>{pt ? 'Triatlo diário' : 'Daily triathlon'} <output></output></h2>
+  <p>{pt ? 'Complete os três jogos neste navegador e compartilhe o resultado.' : 'Finish all three games in this browser and share your results.'}</p>
+  <nav aria-label={pt ? 'Jogos do triatlo' : 'Triathlon games'}>
+    {entries.map(g => <a href={localize(g.path,g.lang)} aria-current={slug===g.slug ? 'page' : undefined}>
+      <Image src={g.cover} width={160} alt="" />
+      <span>{g.title}</span><small></small>
+    </a>)}
+  </nav>
+  <button class="btn" hidden></button>
+  <textarea rows="4" readonly hidden aria-label={pt ? 'Copiar placar' : 'Copy results'}></textarea>
+</section>
+<script is:inline type="module" src="/arcade/triathlon.js"></script>
+<style>
+  section {margin:18px 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+  h2 {display:flex;align-items:center;justify-content:space-between;font-size:1.24rem;margin:0;gap:10px}
+  output {font-size:1rem;color:var(--coin)}
+  p {margin:5px 0 14px;color:var(--muted)}
+  nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  a {display:flex;flex-wrap:wrap;align-items:center;gap:6px;text-decoration:none;padding:7px;border-radius:10px;color:inherit;background:#16112c}
+  a[aria-current] {outline:1px solid var(--coin)}
+  span {font-weight:700;line-height:1.1}
+  img {width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:6px}
+  small {display:block;color:var(--link)}
+  .cleared small {color:var(--coin)}
+  button,textarea {width:100%;margin-top:14px}
+  @media(max-width:580px) {
+    nav {grid-template-columns:1fr}
+    a {display:grid;grid-template-columns:48px 1fr auto}
+    section {padding:12px}
+    span {font-size:.9rem}
+    small {font-size:.8rem}
+  }
+</style>

@@ -7,3 +7,7 @@ genre: adventure
 ads: unknown
 purchases: unknown
 added: 2026-11-23
+cover: thane.webp
+coverCredit: Robby Helms · MIT
+coverNotice: /licenses/thane.txt
+coverSource: https://github.com/rdhelms/thanes-quest/blob/HEAD/public/card.png

@@ -9,7 +9,13 @@ const { genres, count, showAi = true } = Astro.props;
 const t = strings(Astro.currentLocale);
 const options = [
   ['daily', t.daily],
+  ['playgama', 'Playgama'],
+  ['classic', 'Tabcade Classics'],
+  ['original', 'Tabcade Originals'],
+  ['quick', Astro.currentLocale === 'pt-BR' ? 'Partidas rápidas' : 'Quick games'],
+  ['here', Astro.currentLocale === 'pt-BR' ? 'Jogar aqui' : 'Play here'],
   ['indie', t.indie],
+  ['featured', Astro.currentLocale === 'pt-BR' ? 'Seleção indie' : 'Indie picks'],
   ['mobile', t.fMobile],
   ['multiplayer', t.fMultiplayer],
   ...(showAi ? [['ai', t.fAi]] : []),
@@ -17,14 +23,18 @@ const options = [
   ['noads', t.fNoAds],
 ];
 ---
-<form class="filters" role="search" data-game-filters>
-  <input type="search" name="q" placeholder={t.searchPlaceholder} aria-label={t.searchAria} />
+<details class="advanced" open>
+<summary>{Astro.currentLocale === 'pt-BR' ? 'Filtros' : 'Filters'}</summary>
+<form id="filters"  class="filters" role="search" data-game-filters>
+
   <select name="genre" aria-label={t.genre}>
     <option value="">{t.allGenres}</option>
     {genres.map(([id, label]) => <option value={id}>{label}</option>)}
   </select>
   {options.map(([name, label]) => <label class="toggle"><input type="checkbox" name={name} /> {label}</label>)}
 </form>
+</details>
+<div class="selected" data-selected></div>
 <p class="muted" aria-live="polite" data-filter-count>{t.gamesCount(count)}</p>
 <p class="muted" data-filter-empty hidden>{t.noMatch}</p>
 
@@ -36,16 +46,30 @@ const options = [
     const cards = catalog.querySelectorAll<HTMLElement>('[data-filter-list] > .card');
     if (!form || !count || !empty) continue;
 
+    const selected = catalog.querySelector<HTMLElement>('[data-selected]')!;
+    const advanced = form.closest('details')!;
+    advanced.open = !matchMedia('(max-width: 680px)').matches;
+    const quick = new Set(catalog.getAttribute('data-quick')?.split(','));
+    const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const search = form.elements.namedItem('q') as HTMLInputElement;
+    const discovery = document.querySelector<HTMLElement>('#discovery')!;
     const apply = (filters: FormData) => {
-      const query = String(filters.get('q') || '').toLowerCase().trim();
+      const terms = normalize(search.value).split(/\s+/);
       const genre = filters.get('genre');
       let matches = 0;
 
       for (const card of cards) {
         const data = card.dataset;
-        const visible = (!query || data.text?.includes(query))
+        const text = normalize(data.text || '');
+        const visible = terms.every(term => text.includes(term))
+          && (!filters.has('featured') || data.featured === '1')
           && (!genre || data.genre === genre)
+          && (!filters.has('playgama') || data.playgama === '1')
+          && (!filters.has('classic') || data.id?.startsWith('classics/') || data.slug === '2048')
+          && (!filters.has('original') || data.original === '1')
+          && (!filters.has('quick') || quick.has(data.slug || ''))
           && (!filters.has('daily') || data.daily === '1')
+          && (!filters.has('here') || !data.indie)
           && (!filters.has('indie') || data.indie === '1')
           && (!filters.has('mobile') || data.mobile === '1')
           && (!filters.has('multiplayer') || data.multiplayer === '1')
@@ -58,6 +82,41 @@ const options = [
 
       count.textContent = document.documentElement.lang === 'pt-BR' ? `${matches} de ${cards.length} jogos` : `${matches} of ${cards.length} games`;
       empty.hidden = matches > 0;
+      const random = document.querySelector<HTMLButtonElement>('#random');
+      if (random) random.disabled = matches === 0;
+      const url = new URL(location.href);
+      const active = [];
+      const chips = document.createDocumentFragment();
+      for (const field of form.elements) {
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) continue;
+        const value = String(filters.get(field.name) || '');
+        if (value) {
+          active.push(field.name);
+          if (field !== search) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            const label = field instanceof HTMLSelectElement ? field.selectedOptions[0].text : field.labels?.[0].textContent?.trim();
+            button.textContent = label + ' ×';
+            button.setAttribute('aria-label', (document.documentElement.lang === 'pt-BR' ? 'Remover ' : 'Remove ') + label);
+            button.onclick = () => {
+              if (field instanceof HTMLSelectElement) field.value = '';
+              else field.checked = false;
+              update();
+              (selected.querySelector('button') || advanced.querySelector('summary'))?.focus();
+            };
+            chips.append(button);
+          }
+          url.searchParams.set(field.name, value);
+        } else url.searchParams.delete(field.name);
+      }
+      selected.replaceChildren(chips);
+      if (url.href !== location.href) history.replaceState(history.state, '', url);
+      discovery.hidden = !!active.length || url.searchParams.has('all');
+      const current = active.length === 1 && ['classic','quick','original','indie','daily','multiplayer'].includes(active[0]) ? active[0] : discovery.hidden ? 'all' : '';
+      for (const link of document.querySelectorAll<HTMLElement>('[data-category]')) {
+        if (link.dataset.category === current) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+      }
     };
 
     // Links like /?indie or /?genre=puzzle open the catalog already filtered.
@@ -68,15 +127,32 @@ const options = [
     }
 
     form.addEventListener('submit', (event) => event.preventDefault());
-    form.addEventListener('input', () => apply(new FormData(form)));
+    const update = () => apply(new FormData(form));
+    form.addEventListener('input', () => {
+      const top = catalog.getBoundingClientRect().top;
+      update();
+      if (top < 0 || top > innerHeight/2) catalog.scrollIntoView();
+    });
+    search.addEventListener('input', update);
+    window.addEventListener('pageshow', update);
+    document.addEventListener('keydown', e => {
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && document.activeElement !== search) {
+        e.preventDefault();
+        search.focus();
+      }
+    });
     apply(new FormData(form));
   }
 </script>
 
 <style>
+  .selected { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  details[open] + .selected, .selected:empty { display:none; }
+  .selected :global(button) { padding:8px 12px; border:0; border-radius:20px; background:var(--coin); color:var(--coin-text); font:inherit; cursor:pointer; }
+  summary { cursor:pointer; color:var(--link); }
+  summary:has(+ form input:checked)::after { content:' ✓'; color:var(--coin); }
   .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 20px 0 8px; }
-  .filters input[type=search], .filters select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
-  .filters input[type=search] { flex: 1 1 220px; min-width: 0; }
+  .filters select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
   .toggle { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); cursor: pointer; font-size: .9375rem; }
   .toggle input { accent-color: var(--coin); margin: 0; }
   .toggle:has(:checked) { background: var(--coin); color: var(--coin-text); box-shadow: none; }

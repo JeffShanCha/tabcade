@@ -37,6 +37,7 @@ GameManager.prototype.setup = function () {
 
   // Reload the game from a previous game if present
   if (previousState) {
+    if (window.tabcadeDailyRestore) window.tabcadeDailyRestore(previousState.dailyState);
     this.grid        = new Grid(previousState.grid.size,
                                 previousState.grid.cells); // Reload grid
     this.score       = previousState.score;
@@ -103,6 +104,7 @@ GameManager.prototype.actuate = function () {
 GameManager.prototype.serialize = function () {
   return {
     grid:        this.grid.serialize(),
+    dailyState:  window.tabcadeDailyState && window.tabcadeDailyState(),
     score:       this.score,
     over:        this.over,
     won:         this.won,

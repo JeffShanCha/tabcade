@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Last Metro · Tabcade</title>
+        <link rel="stylesheet" href="/arcade/last-metro/style.css" />
+        <script src="/arcade/daily.js"></script>
+        <script type="module" src="/arcade/last-metro/game.js"></script>
+    </head>
+    <body>
+        <main>
+            <h1 hidden>Last Metro</h1>
+            <header>
+                <strong id="line"></strong>
+                <b id="name"></b>
+                <span id="count"></span>
+            </header>
+            <div id="board" role="group">
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <g id="tracks"></g>
+                    <g id="ride"></g>
+                </svg>
+                <div id="stops"></div>
+            </div>
+            <p id="message" role="status"></p>
+            <footer>
+                <button id="undo"></button>
+                <button id="reset"></button>
+                <button id="hint"></button>
+                <button id="next" hidden></button>
+            </footer>
+        </main>
+    </body>
+</html>

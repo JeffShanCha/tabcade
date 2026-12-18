@@ -1,7 +1,9 @@
 ---
-import { SITE_NAME } from '../games';
+import LibraryStatus from '../components/LibraryStatus.astro';
+import { arcadeGames } from '../arcade';
+import { games, SITE_NAME } from '../games';
 import { lang as toLang, localize, strings, unprefix } from '../i18n';
-interface Props { title?: string; description?: string; image?: string }
+interface Props { noindex?: boolean; title?: string; description?: string; image?: string }
 const lang = toLang(Astro.currentLocale);
 const t = strings(lang);
 const { title, description = t.siteDescription, image } = Astro.props;
@@ -21,6 +23,7 @@ const nav = [['/', t.navGames], ['/library', t.navLibrary], ['/about', t.navAbou
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {(Astro.props.noindex || enPath === '/library') && <meta name="robots" content="noindex"/>}
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={alt.en} />
     <link rel="alternate" hreflang="pt-BR" href={alt.pt} />
@@ -41,13 +44,19 @@ const nav = [['/', t.navGames], ['/library', t.navLibrary], ['/about', t.navAbou
       (() => {
         let want = null;
         try { want = localStorage.getItem('lang'); } catch {}
+        if (want !== 'en' && want !== 'pt-BR') want = null;
+        const override = new URLSearchParams(location.search).get('locale');
+        if (override === 'en' || override === 'pt-BR') want = override;
+        else {
+          try { want = sessionStorage.getItem('tabcade-language') || want; } catch { return; }
+        }
         if (!want && /^pt\b/i.test(navigator.language || '')) want = 'pt-BR';
         if (want && want !== document.documentElement.lang) location.replace(swapHref + location.search + location.hash);
       })();
     </script>
   </head>
   <body>
-    <header class="top">
+    <slot name="header"><header class="top">
       <a class="brand" href={localize('/', lang)}>{SITE_NAME}</a>
       <nav>
         {nav.map(([href, label]) => (
@@ -57,79 +66,32 @@ const nav = [['/', t.navGames], ['/library', t.navLibrary], ['/about', t.navAbou
         ))}
         <a class="lang" href={localize(enPath, other)} hreflang={other} lang={other} data-lang-switch={other} aria-label={t.switchLabel} title={t.switchLabel}>{t.switchShort}</a>
       </nav>
-    </header>
-    <main><slot /></main>
-    <footer><a href={localize('/about#add', lang)}>{t.footerAdd}</a> · <a href={localize('/about#privacy', lang)}>{t.footerPrivacy}</a></footer>
+    </header></slot>
+    <main data-catalog-ids={[...arcadeGames, ...games].map(game => game.id).join(' ')}>{enPath !== '/library' && <LibraryStatus/>}<slot /></main>
+    <footer><a href={localize('/about', lang)}>{t.navAbout}</a> · <a href={localize('/about#add', lang)}>{t.footerAdd}</a> · <a href={localize('/about#privacy', lang)}>{t.footerPrivacy}</a></footer>
     <script is:inline>
       // The toggle remembers the choice, and keeps the query (filters) and hash (library link).
       document.addEventListener('click', (e) => {
         const el = e.target.closest('[data-lang-switch]');
         if (!el) return;
-        try { localStorage.setItem('lang', el.dataset.langSwitch); } catch {}
+        const target = new URL(el.href);
+        target.search = location.search;
+        target.hash = location.hash;
+        target.searchParams.delete('locale');
+        try {
+          localStorage.setItem('lang', el.dataset.langSwitch);
+          sessionStorage.removeItem('tabcade-language');
+        } catch {
+          try { sessionStorage.setItem('tabcade-language', el.dataset.langSwitch); }
+          catch { target.searchParams.set('locale', el.dataset.langSwitch); }
+        }
         e.preventDefault();
-        location.href = el.href + location.search + location.hash;
+        location.href = target.href;
       });
     </script>
-    <script is:inline>
-      // Library = list of game ids. localStorage is the working copy; with a secret key it is also
-      // synced to /api/library/<key> so the same link opens it on any device. Works offline/without storage.
-      (() => {
-        const KEY = 'library', LINK = 'libraryKey', DIRTY = 'libraryDirty', pt = document.documentElement.lang === 'pt-BR';
-        const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-        const set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
-        const read = () => { try { return JSON.parse(get(KEY)) || []; } catch { return []; } };
-        const write = (ids) => set(KEY, JSON.stringify(ids));
-        const newKey = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_');
-        const api = (key, ids) => fetch(`/api/library/${key}`, ids ? { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids }) } : {})
-          .then((r) => { if (!r.ok) throw new Error(r.status); return ids ? null : r.json(); });
-        // Push local copy; if it fails, remember so the next visit pushes instead of pulling.
-        const push = (key) => { set(DIRTY, '1'); return api(key, read()).then(() => set(DIRTY, null)).catch(() => {}); };
-        const paint = () => {
-          const ids = read();
-          document.querySelectorAll('[data-save]').forEach((b) => {
-            const on = ids.includes(b.dataset.save);
-            b.setAttribute('aria-pressed', on);
-            b.textContent = on ? (pt ? 'Salvo ✓' : 'Saved ✓') : (pt ? 'Salvar' : 'Save');
-          });
-          document.querySelectorAll('[data-lib-count]').forEach((s) => (s.textContent = ids.length ? ` (${ids.length})` : ''));
-          document.dispatchEvent(new CustomEvent('library', { detail: { ids, key: get(LINK) } }));
-        };
-        const sync = async () => {
-          const incoming = location.hash;
-          const linked = new URLSearchParams(incoming.slice(1)).get('k');
-          if (linked) {
-            // Opened a library link: merge this device's games into it and adopt the key.
-            try {
-              const { ids } = await api(linked);
-              if (location.hash !== incoming) return;
-              write([...new Set([...ids, ...read()])]);
-              set(LINK, linked);
-              history.replaceState(null, '', location.pathname + location.search);
-              await push(linked);
-            } catch {}
-          } else if (get(LINK)) {
-            if (get(DIRTY)) await push(get(LINK));
-            else try { write((await api(get(LINK))).ids); } catch {}
-          }
-          paint();
-        };
-        document.addEventListener('click', (e) => {
-          const b = e.target.closest('[data-save]');
-          if (!b) return;
-          e.preventDefault();
-          const ids = read(), id = b.dataset.save;
-          write(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
-          if (!get(LINK)) set(LINK, newKey());
-          paint();
-          push(get(LINK));
-        });
-        window.addEventListener('storage', paint);
-        window.addEventListener('hashchange', () => {
-          if (new URLSearchParams(location.hash.slice(1)).has('k')) sync();
-        });
-        // After page scripts (rendered after this one) have registered their 'library' listeners.
-        document.addEventListener('DOMContentLoaded', () => { paint(); sync(); });
-      })();
+    <script>
+      import { startLibrary } from '../library/client';
+      startLibrary();
     </script>
   </body>
 </html>
@@ -153,6 +115,7 @@ const nav = [['/', t.navGames], ['/library', t.navLibrary], ['/about', t.navAbou
   a { color: var(--link); text-underline-offset: 3px; }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 16px; }
+  body:has(.arcade-home) main { width: min(1220px,93%); max-width:none; padding:0 0 60px; }
   .top { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; max-width: 1180px; margin: 0 auto; padding: 18px 16px; }
   .brand { font: 800 1.5rem/1 var(--display); letter-spacing: -.02em; text-decoration: none; color: var(--text); display: flex; align-items: center; gap: 10px; }
   .brand::before { content: ''; width: 14px; height: 22px; border-radius: 3px; background: var(--coin); box-shadow: 4px 4px 0 #ff5d8f; }
@@ -160,6 +123,11 @@ const nav = [['/', t.navGames], ['/library', t.navLibrary], ['/about', t.navAbou
   .top nav a { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 999px; }
   .top nav a:hover { color: var(--text); }
   .top nav a[aria-current] { color: var(--text); background: var(--raise); }
+  @media(max-width:480px) {
+    body:has(#library-page) .top { padding-block:10px; }
+    body:has(#library-page) .top nav { gap:2px; font-size:.9rem; }
+    body:has(#library-page) .top nav a { padding:7px 6px; }
+  }
   .top nav a.lang { box-shadow: 0 0 0 1px var(--line); font-weight: 700; }
   footer { max-width: 1180px; margin: 48px auto 0; padding: 20px 16px 32px; color: var(--muted); font-size: .875rem; border-top: 1px solid var(--line); }
   h1, h2 { font-family: var(--display); letter-spacing: -.02em; line-height: 1.05; }
@@ -173,6 +141,6 @@ const nav = [['/', t.navGames], ['/library', t.navLibrary], ['/about', t.navAbou
   .chips li { background: var(--raise); color: var(--muted); border-radius: 6px; padding: 1px 8px; font-size: .8125rem; }
   .muted { color: var(--muted); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 20px; padding: 0; list-style: none; }
-  .thumb { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; display: block; border-radius: 10px; background: var(--raise); }
+  .thumb { aspect-ratio: 16 / 9; width: 100%; height: auto; object-fit: cover; display: block; border-radius: 10px; background: var(--raise); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>

@@ -1,4 +1,4 @@
-import { APARTMENTS, ROUNDS, buildNight, dayKey, isMessy, validAnswers, validDay } from './puzzle.js';
+import { APARTMENTS, ROUNDS, buildNight, isMessy, validAnswers } from './puzzle.js';
 import { H, W, WH, WW, drawBuilding, windowBox } from './art.js';
 import { strings } from './strings.js';
 
@@ -8,8 +8,10 @@ const t = pt ? strings.pt : strings.en;
 const lang = pt ? 'pt-BR' : 'en';
 document.documentElement.lang = lang;
 document.title = t.title + ' · Tabcade';
-const day = validDay(params.get('day')) ? params.get('day') : dayKey();
-const night = buildNight(day);
+const { day } = window.dailyEdition(pt ? '/pt/play/cat-from-402' : '/play/cat-from-402');
+const dailyNight = buildNight(day);
+let night = dailyNight;
+let practice = false;
 const demo = buildNight('2000-04-02')[2];
 const storageKey = 'tabcade.cat402.v2.' + day;
 let answers = [];
@@ -19,11 +21,12 @@ try {
 } catch {
   /* Browser storage is optional. */
 }
+const dailyAnswers = answers;
 let index = Math.min(answers.length, ROUNDS - 1);
 let phase = answers.length === ROUNDS ? 'done' : 'intro';
 let timeLeft = 0,
   previous = 0,
-  timer;
+  timer, blink;
 const $ = selector => document.querySelector(selector);
 const action = $('#action'),
   message = $('#message'),
@@ -52,6 +55,7 @@ const dateLabel = new Intl.DateTimeFormat(lang, {
   timeZone: 'UTC'
 }).format(new Date(day + 'T12:00:00Z'));
 $('h1').textContent = t.title;
+$('h1').hidden = window !== parent;
 $('time').dateTime = day;
 $('time').textContent = dateLabel;
 $('#facade').setAttribute('aria-label', t.stage);
@@ -80,15 +84,18 @@ function render() {
   });
   $('#round').textContent =
     phase === 'done' ? t.score + ' ' + score() + '/' + ROUNDS : t.round + ' ' + (index + 1) + '/' + ROUNDS;
-  clock.hidden = phase !== 'study';
+  clock.hidden = practice || phase !== 'study';
+  $('#mode').hidden = !practice && !['intro','done'].includes(phase);
+  $('#mode').textContent = practice ? t.daily : t.practice;
+  $('time').textContent = practice ? t.training : dateLabel;
   action.hidden = ['blink', 'pick'].includes(phase);
   detail.hidden = true;
   if (phase === 'done') {
     message.textContent = t.end(score());
     detail.textContent =
-      answers.map((n, i) => (n === night[i].target ? '🐾' : '·')).join('  ') + '   ' + t.tomorrow;
+      answers.map((n, i) => (n === night[i].target ? '🐾' : '·')).join('  ') + '   ' + (practice ? t.training : t.tomorrow);
     detail.hidden = false;
-    action.textContent = t.share;
+    action.textContent = practice ? t.again : t.share;
   } else if (phase === 'reveal') {
     message.textContent = chosen === round.target ? t.win(round.target) : t.lose(round.target);
     const room = round.rooms.find(r => r.number === round.target);
@@ -108,6 +115,7 @@ function study() {
   previous = performance.now();
   clock.textContent = '8 s';
   render();
+  if (practice) return;
   timer = setInterval(() => {
     const now = performance.now();
     if (!document.hidden) timeLeft -= (now - previous) / 1000;
@@ -125,7 +133,7 @@ function closeBlinds() {
   clearInterval(timer);
   phase = 'blink';
   render();
-  setTimeout(() => {
+  blink = setTimeout(() => {
     phase = 'pick';
     render();
     if (document.activeElement === document.body || buttons.includes(document.activeElement)) {
@@ -138,7 +146,7 @@ function choose(number) {
   if (phase !== 'pick' || !night[index].rooms.some(r => r.lit && r.number === number)) return;
   answers.push(number);
   try {
-    localStorage.setItem(storageKey, JSON.stringify(answers));
+    if (!practice) localStorage.setItem(storageKey, JSON.stringify(answers));
   } catch {
     /* Private mode. */
   }
@@ -171,6 +179,27 @@ async function share() {
     field.select();
   }
 }
+function changeMode(train) {
+  clearInterval(timer);
+  clearTimeout(blink);
+  $('#manual').hidden = true;
+  practice = train;
+  if (train) {
+    // Numeric seeds outside the range of date keys.
+    night = buildNight(String(100000000 + Math.floor(Math.random() * 1000000000)));
+    answers = [];
+    index = 0;
+    study();
+  } else {
+    night = dailyNight;
+    answers = dailyAnswers;
+    index = Math.min(answers.length, ROUNDS - 1);
+    phase = answers.length === ROUNDS ? 'done' : 'intro';
+    render();
+  }
+  action.focus({preventScroll: true});
+}
+$('#mode').onclick = () => changeMode(!practice);
 action.onclick = () => {
   if (phase === 'intro') study();
   else if (phase === 'study') closeBlinds();
@@ -182,6 +211,9 @@ action.onclick = () => {
       index++;
       study();
     }
-  } else if (phase === 'done') share();
+  } else if (phase === 'done') {
+    if (practice) changeMode(true);
+    else share();
+  }
 };
 render();

@@ -1,107 +1,709 @@
 ---
+import { rotation } from '../../spotlight';
+import Icon from '../../components/Icon.astro';
+import reviews from '../../../editorial/reviews.json';
 import { Image } from 'astro:assets';
 import ArcadeCard from '../../components/ArcadeCard.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import Card from '../../components/Card.astro';
 import GameFilters from '../../components/GameFilters.astro';
 import Base from '../../layouts/Base.astro';
-import { arcadeGames, inLang } from '../../arcade';
-import { games as indies } from '../../games';
+import { arcadeGames, triathlon, inLang } from '../../arcade';
+import { listedGames as indies } from '../../games';
 import { genreLabel, langParams, localize, strings } from '../../i18n';
 
 export const getStaticPaths = langParams;
 const t = strings(Astro.currentLocale);
 
-// Game of the day: the page is static, so every hero is rendered and a tiny script shows today's.
-const featuredSlugs = ['moto-x3m', 'worldguessr', 'vector-parkour-run', 'age-of-tanks-warriors-td-war', 'bridge-builder', 'golf-orbit', 'car-smash-simulator-crash--tune', 'geometry-vibes', 'tabwing'];
-const featured = featuredSlugs.map((slug) => inLang(arcadeGames.find((game) => game.slug === slug)!, Astro.currentLocale));
 const daily = arcadeGames.filter((game) => game.daily);
-// One catalog: three games that play here, then one indie, until the arcade runs out.
-const arcade = arcadeGames.filter((game) => !game.daily);
-const mixed: ({ kind: 'arcade'; game: (typeof arcade)[number] } | { kind: 'indie'; game: (typeof indies)[number] })[] = [];
-arcade.forEach((game, i) => {
-  mixed.push({ kind: 'arcade', game });
-  if (i % 3 === 2 && indies[(i - 2) / 3]) mixed.push({ kind: 'indie', game: indies[(i - 2) / 3] });
-});
-indies.slice(Math.floor(arcade.length / 3)).forEach((game) => mixed.push({ kind: 'indie', game }));
 const genres = [...new Set([...arcadeGames, ...indies].map((game) => game.genre))]
   .sort()
   .map((genre) => [genre, genreLabel(genre, Astro.currentLocale)] as const);
-const total = arcadeGames.length + indies.length;
+const pt = Astro.currentLocale === 'pt-BR';
+const lang = pt ? 'pt-BR' : 'en';
+const other = pt ? 'en' : 'pt-BR';
+const url = (path: string) => localize(path, lang);
+const highlights = rotation.map(slug => {
+  const game = arcadeGames.find(g => g.slug === slug);
+  if (!game?.mobile) throw Error('Missing or desktop-only spotlight game ' + slug);
+  return inLang(game, lang);
+});
+const partnerPicks = ['age-of-tanks-warriors-td-war','chess-online-playing','geometry-arrow-2','domino-online-multiplayer','galaxy-clicker'];
+const partners = arcadeGames.filter(g => g.provider === 'Playgama');
+const picks = partnerPicks.map(slug => partners.find(g => g.slug === slug)!);
+const categories = [
+  ['home', '', pt ? 'Início' : 'Home'],
+  ['grid', '?all', t.allGames],
+  ['daily', '?daily', pt ? 'Diários' : 'Daily'],
+  ['grid', '?classic', pt ? 'Clássicos' : 'Classics'],
+  ['star', '?original', 'Tabcade Originals'],
+  ['friends', '?multiplayer', pt ? 'Multijogador' : t.fMultiplayer],
+  ['bolt', '?quick', pt ? 'Partidas rápidas' : 'Quick games'],
+  ['world', '?indie', 'Indie Spotlight'],
+] as const;
+const quick = ['snow-rider-3d','golf-orbit','tabwing','your-obby-parkour','basket-random','moto-x3m','geometry-arrow-2','2048','grab-that-coin','pairs','tile-shift'];
+const shelves = [
+  { icon:'play', title:pt ? 'Em destaque no fliperama' : 'Arcade picks', query:'playgama', games:picks },
+  { icon:'bolt', title:pt ? 'Partidas rápidas' : 'Quick games', query:'quick', games: quick.map(slug => arcadeGames.find(g => g.slug === slug)!) },
+  { icon:'star', title:'Tabcade Originals', query:'original', games:arcadeGames.filter(g => g.id.startsWith('tabcade/') && !['2048-daily','tabwing'].includes(g.slug)) },
+  { icon:'friends', title:pt ? 'Jogue com amigos' : 'Play with friends', query:'multiplayer', games:arcadeGames.filter(g => g.multiplayer && !partnerPicks.includes(g.slug)) },
+] as const;
+const classics = arcadeGames.filter(g => g.id.startsWith('classics/') || g.slug === '2048');
+const ratings = reviews as Record<string,{decision:string;score:number}>;
+const featured = Object.keys(ratings).filter(id => ratings[id].decision === 'feature' && ratings[id].score >= 80)
+  .sort((a,b) => ratings[b].score - ratings[a].score);
+const defaults = ['makes/lava-puzzle', 'miniotta/echo', 'tommygamedev/laser-grid', 'muliache/pastel-drive', 'holotapcards/crown-daily'];
+const spotlight = [...new Set([...featured,...defaults.filter(id => !ratings[id])])]
+  .flatMap(id => indies.filter(g => g.id === id)).slice(0,5);
+const hints: Record<string,string> = {
+  'cat-from-402': pt ? 'Memória visual' : 'Visual memory',
+  'pocket-pilot': pt ? 'Explore o mundo' : 'Explore the world',
+  'last-metro': pt ? 'Trace a rota' : 'Plan a route',
+  '2048-daily': pt ? 'Combine blocos' : 'Merge tiles',
+  tabword: pt ? 'Palavras em inglês' : 'English words',
+  tabwing: pt ? 'Desvie dos obstáculos' : 'Dodge obstacles',
+};
 ---
-<Base>
-  <h1 class="visually-hidden">{t.homeH1}</h1>
-
-  <section class="today" aria-labelledby="today-title">
-    <h2 id="today-title">{t.today}</h2>
-    <ul class="today-grid">{daily.map((game) => <ArcadeCard game={game} />)}</ul>
-  </section>
-
-  {featured.map((game, i) => (
-    <section class="feature" aria-labelledby={`feature-${game.slug}`} data-feature hidden={i > 0}>
-      <div class="feature-copy">
-        <p class="category">{t.gameOfDay} · {game.genreLabel}</p>
-        <h2 id={`feature-${game.slug}`}>{game.title}</h2>
-        <p class="feature-description">{game.description}</p>
-        <div class="feature-actions">
-          <a class="btn" href={localize(game.path, game.lang)}>{t.play(game.title)}</a>
-          <button class="btn ghost" type="button" data-save={game.id} aria-pressed="false" aria-label={t.saveFeaturedAria(game.title)}>{t.save}</button>
+<Base title={t.homeH1} image={highlights[0].cover.src}>
+  <header slot="header" class="arcade-home">
+    <a class="brand" href={url('/')}>Tabcade</a>
+    <label class="search"><Icon name="search"/><input form="filters" type="search" name="q" placeholder={pt ? 'Buscar jogos ou gêneros' : 'Search games or genres'} aria-label={t.searchAria}/><kbd>/</kbd></label>
+    <button id="random" aria-label={pt ? 'Surpreenda-me' : 'Surprise me'}><Icon name="dice"/><span>{pt ? 'Surpreenda-me' : 'Surprise me'}</span></button>
+    <a href={url('/library')}><Icon name="save"/><span class="library-name">{pt ? 'Biblioteca' : 'Library'}</span><b data-number data-lib-count>0</b></a>
+    <a href={localize('/',other)} data-lang-switch={other} aria-label={t.switchLabel}><Icon name="world"/>{t.switchShort}</a>
+  </header>
+  <nav class="categories" aria-label={t.navGames}>
+    {categories.map(([icon,query,label]) => <a href={url('/'+query)} data-category={query.slice(1)}><Icon name={icon}/>{label}</a>)}
+  </nav>
+  <div id="discovery">
+    <div class="hero">
+      <section class="banner" aria-label={t.gameOfDay}>
+        <h1 class="sr">{t.homeH1}</h1>
+        <div aria-live="polite" class="slides">
+          {highlights.map((g,i) => {
+            const words = g.title.split(' ');
+            const accent = words.pop();
+            return <div class="slide" data-pick={g.slug} hidden={i !== 0}>
+              <Image src={g.cover} width={960} alt="" loading="lazy"/>
+              <div class="copy">
+                <div class="tag"><Icon name="star"/> {g.provider === 'Playgama' ? 'Playgama' : g.id.startsWith('classics/') ? 'Tabcade Classics' : 'Tabcade Original'}</div>
+                <h2>{words.length ? words.join(' ') + ' ' : ''}<em>{accent}</em></h2>
+                <p>{g.description}</p>
+                <div class="actions">
+                  <a class="btn" href={url(g.path)}><Icon name="play"/>{pt ? 'Jogar agora' : 'Play now'}</a>
+                  <button data-save={g.id} data-icon aria-pressed="false" aria-label={t.saveAria(g.title)}><Icon name="save"/></button>
+                </div>
+              </div>
+            </div>
+          })}
         </div>
-      </div>
-      <Image
-        class="feature-art"
-        src={game.cover}
-        alt=""
-        width={1200}
-        widths={[480, 720, 960, 1200]}
-        sizes="(max-width: 680px) 100vw, 65vw"
-        loading="lazy"
-      />
+        <div class="step" hidden>
+          <button aria-label={pt ? 'Destaque anterior' : 'Previous pick'}><Icon name="right"/></button>
+          <button aria-label={pt ? 'Próximo destaque' : 'Next pick'}><Icon name="right"/></button>
+        </div>
+      </section>
+      <aside>
+        <h2><Icon name="daily"/>{t.today}</h2>
+        {daily.map((game) => <a class="row" href={url(game.path)}>
+          <Image src={game.cover} width={180} alt=""/>
+          <span>{inLang(game,lang).title}<small data-progress={game.slug} data-hint={hints[game.slug]}>{hints[game.slug]}</small></span><Icon name="right"/>
+        </a>)}
+        <a class="tour" data-tour={triathlon.join(',')} href={url('/play/cat-from-402')}>
+          <Icon name="star"/>{pt ? 'Triatlo diário' : 'Daily triathlon'}<span>0/3</span><Icon name="right"/>
+        </a>
+      </aside>
+    </div>
+    <section id="recent" hidden>
+      <div class="heading"><h2><Icon name="clock"/>{pt ? 'Voltar a jogar' : 'Jump back in'}</h2>
+      <button id="forget">{pt ? 'Limpar histórico' : 'Clear history'}</button></div>
+      <ul class="shelf"></ul>
     </section>
-  ))}
-  <script is:inline>
-    (function () {
-      var heroes = document.querySelectorAll('[data-feature]');
-      var d = new Date();
-      var day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-      heroes.forEach(function (el, i) { el.hidden = i !== day % heroes.length; });
-    })();
-  </script>
-
-  <AdSlot />
-
-  <section aria-labelledby="shelf-title" data-game-catalog>
-    <h2 id="shelf-title">{t.allGames}</h2>
-    <p class="muted shelf-note" set:html={t.shelfNote} />
-    <GameFilters {genres} count={total} />
-    <ul class="arcade-grid" data-filter-list>
-      {daily.map((game) => <ArcadeCard game={game} />)}
-      {mixed.map((item) => item.kind === 'arcade' ? <ArcadeCard game={item.game} /> : <Card game={item.game} />)}
+    {shelves.map(s => <section>
+      <div class="heading"><h2><Icon name={s.icon}/>{s.title}</h2><a href={url('/?'+s.query)}>{pt ? 'Ver todos' : 'View all'}<Icon name="right"/></a></div>
+      <ul class="shelf">{s.games.slice(0,5).map(game => <ArcadeCard game={game} compact/>)}</ul>
+    </section>)}
+    {spotlight.length > 0 && <section>
+      <div class="heading"><h2><Icon name="world"/>Indie Spotlight</h2><a href={url('/?indie')}>{pt ? 'Ver todos' : 'View all'}<Icon name="right"/></a></div>
+      <ul class="shelf">{spotlight.map(game => <Card {game}/>)}</ul>
+    </section>}
+    <section>
+      <div class="heading"><h2><Icon name="grid"/>Tabcade Classics</h2><a href={url('/?classic')}>{pt ? 'Ver todos' : 'View all'}<Icon name="right"/></a></div>
+      <ul class="shelf">{classics.map(game => <ArcadeCard {game} compact/>)}</ul>
+    </section>
+    <AdSlot/>
+  </div>
+  <section data-game-catalog data-quick={quick.join(',')}>
+    <div class="heading"><h2>{t.allGames}</h2><a href={url('/')}>{pt ? 'Limpar filtros' : 'Clear filters'}</a></div>
+    <p class="muted" set:html={t.shelfNote}/>
+    <GameFilters {genres} count={arcadeGames.length+indies.length}/>
+    <ul class="shelf" data-filter-list>
+      {arcadeGames.map(game => <ArcadeCard {game} compact/>)}
+      {indies.map(game => <Card {game}/>)}
     </ul>
   </section>
 </Base>
 
-<style>
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .today h2 { margin-top: 8px; }
-  .today-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 0; margin: 0 0 28px; list-style: none; }
-  .shelf-note { max-width: 70ch; margin: 0; }
-  .feature[hidden] { display: none; }
-  .feature { position: relative; isolation: isolate; min-height: 325px; display: grid; align-items: center; background: #211533; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-  .feature-copy { position: relative; z-index: 1; max-width: 500px; padding: clamp(20px, 3.2vw, 38px); }
-  .category { margin: 0 0 8px; color: var(--coin); font-weight: 700; }
-  .feature h2 { margin: 0; font-size: clamp(2.6rem, 6.4vw, 4.5rem); font-weight: 800; letter-spacing: -.065em; }
-  .feature-description { margin: 12px 0 22px; max-width: 28ch; color: var(--text); }
-  .feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .feature-art { position: absolute; inset: 0 0 0 auto; display: block; width: 73%; height: 100%; object-fit: cover; object-position: 60% center; }
-  .feature::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #211533 24%, #211533eb 36%, #21153325 64%, #21153300 100%); }
-  .arcade-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 0; margin: 14px 0 0; list-style: none; }
-
-  @media (max-width: 680px) {
-    .feature { min-height: 0; align-items: end; }
-    .feature-art { width: 100%; height: auto; aspect-ratio: 16 / 9; }
-    .feature-copy { padding-top: clamp(80px, 25vw, 150px); }
-    .feature::after { background: linear-gradient(0deg, #211533 25%, #211533 40%, #21153366 72%, #21153300 100%); }
-    .arcade-grid, .today-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+<script>
+  import { slot } from '../../spotlight';
+  const slides = [...document.querySelectorAll<HTMLElement>('[data-pick]')];
+  const steps = document.querySelector<HTMLElement>('.step')!;
+  let today = slot(new Date());
+  let current = today;
+  function showPick(index: number) {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((slide,i) => slide.hidden = i !== current);
   }
+  showPick(today);
+  steps.hidden = false;
+  steps.querySelectorAll('button').forEach((button,i) => {
+    button.onclick = () => showPick(current + (i ? 1 : -1));
+  });
+  import { recentGames, clearRecent } from '../../recent';
+  function showProgress() {
+    const pt = document.documentElement.lang === 'pt-BR';
+    const now = new Date();
+    if (today !== slot(now)) { today = slot(now); showPick(today); }
+    const day = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+    const read = (key: string) => {
+      try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
+    };
+    const rounds = read('tabcade.cat402.v2.' + day)?.length;
+    const pilot = read('tabcade.pilot.v1.' + day)?.length;
+    const trip = read('tabcade.metro.v1.' + day);
+    const metro = trip?.completed;
+    const word = read('tabword-game-' + day);
+    const wing = read('tabwing-best-' + day);
+    const board = read('tabcade-2048-bestScore-daily-' + day);
+    const done = pt ? 'Concluído ✓' : 'Completed ✓';
+    const best = pt ? 'Recorde · ' : 'Best · ';
+    const progress: Record<string,string> = {
+      'cat-from-402': rounds === 3 ? done : rounds ? rounds + '/3' : '',
+      'pocket-pilot': pilot === 5 ? done : pilot ? pilot + '/5' : '',
+      'last-metro': metro === 3 ? done : metro ? metro + '/3' : trip?.path?.length > 1 ? (pt ? 'Em jogo' : 'In progress') : '',
+      tabword: word?.finished ? done : word?.guesses?.length ? word.guesses.length + '/6' : '',
+      tabwing: wing?.tries ? best + wing.best : '',
+      '2048-daily': board ? best + board : '',
+    };
+    const tour = document.querySelector<HTMLAnchorElement>('[data-tour]')!;
+    const slugs = tour.dataset.tour!.split(',');
+    const remaining = slugs.filter(slug => progress[slug] !== done);
+    tour.querySelector('span')!.textContent = (slugs.length - remaining.length) + '/3';
+    const target = document.querySelector('[data-progress="' + (remaining[0] || slugs[0]) + '"]')!.closest('a')!;
+    tour.href = target.href;
+    for (const el of document.querySelectorAll<HTMLElement>('[data-progress]')) {
+      const result = progress[el.dataset.progress!];
+      el.textContent = result || el.dataset.hint!;
+      el.classList.toggle('progress', !!result);
+    }
+  }
+  showProgress();
+  setInterval(showProgress, 60000);
+  for (const name of ['pageshow','storage','focus']) window.addEventListener(name, showProgress);
+  const recent = document.querySelector<HTMLElement>('#recent')!;
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-filter-list] [data-slug]'));
+  function refreshRecent() {
+    const list = recent.querySelector('ul')!;
+    list.replaceChildren();
+    for (const slug of recentGames()) {
+      const source = cards.find(c => c.dataset.slug === slug);
+      if (!source) continue;
+      const card = source.cloneNode(true) as HTMLElement;
+      card.hidden = false;
+      list.append(card);
+    }
+    recent.hidden = !list.childElementCount;
+  }
+  refreshRecent();
+  window.addEventListener('pageshow', refreshRecent);
+  document.querySelector('#forget')!.addEventListener('click', () => { clearRecent(); refreshRecent(); });
+  document.querySelector('#random')!.addEventListener('click', () => {
+    const visible = Array.from(document.querySelectorAll<HTMLElement>('[data-filter-list] > .card:not([hidden])'));
+    const playable = visible.filter(c => c.dataset.slug);
+    const pool = playable.length ? playable : visible;
+    const touch = matchMedia('(pointer:coarse)').matches ? pool.filter(c => c.dataset.mobile) : [];
+    const candidates = touch.length ? touch : pool;
+    candidates[Math.floor(Math.random()*candidates.length)]?.querySelector('a')?.click();
+  });
+</script>
+
+<style>
+.arcade-home,
+.categories,
+.heading,
+.actions,
+.tag,
+.row,
+.heading h2,
+a,
+button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.arcade-home,
+.categories {
+  width: min(1220px, 93%);
+  margin: auto;
+}
+a,
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+a:hover,
+button:hover {
+  color: var(--coin);
+}
+.arcade-home .brand {
+  font: 800 31px var(--display);
+  letter-spacing: -1.4px;
+}
+.brand::before {
+  transform: skew(-8deg);
+  margin-right: 5px;
+  width: 17px;
+  height: 25px;
+}
+.arcade-home {
+  height: 86px;
+  gap: 32px;
+  font-weight: 700;
+}
+.search input {
+  font:
+    400 16px Atkinson,
+    sans-serif;
+  color: white;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.categories a {
+  line-height: 1.25;
+}
+h2 {
+  font-size: 26px;
+  margin: 0;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+}
+.banner,
+aside {
+  line-height: 1.2;
+}
+.copy h2 {
+  letter-spacing: -0.035em;
+}
+.actions .btn {
+  font-size: 18px;
+  background: var(--coin);
+  color: var(--coin-text);
+  font-weight: 700;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 12px;
+}
+.actions .btn:hover {
+  color: var(--coin-text);
+  filter: brightness(1.08);
+}
+.actions button {
+  border: 1px solid #ffffff45;
+  border-radius: 12px;
+  width: 49px;
+  height: 49px;
+  justify-content: center;
+}
+.actions button[aria-pressed="true"] :global(svg) {
+  fill: var(--coin);
+  color: var(--coin);
+}
+.heading a,
+.heading button {
+  margin-left: auto;
+  color: var(--muted);
+}
+.heading a:hover,
+.heading button:hover {
+  color: var(--coin);
+}
+.shelf {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.hero {
+  margin-top: 20px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  height: 46px;
+  border-radius: 14px;
+  flex: 1;
+  color: var(--muted);
+  margin: 0 auto 0 18px;
+  max-width: 560px;
+}
+.search:focus-within {
+  border-color: var(--coin);
+}
+.search input {
+  width: 100%;
+  min-width: 0;
+  outline: none !important;
+  cursor: text;
+  color: white;
+}
+input::placeholder {
+  color: var(--muted);
+}
+kbd {
+  border: 1px solid #655a84;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+.arcade-home b {
+  font-size: 13px;
+  background: #45396b;
+  padding: 3px 7px;
+  border-radius: 8px;
+}
+.categories {
+  width:100%;
+  gap: 6px;
+  overflow: auto;
+  padding: 2px 2px 5px;
+  scrollbar-width: none;
+}
+.categories a {
+  gap: 6px;
+  padding: 10px;
+  border-radius: 24px;
+  white-space: nowrap;
+  background: #2b2449;
+  font-weight: bold;
+  color: #ddd6f6;
+}
+.categories a[aria-current] {
+  background: var(--coin);
+  color: #251936;
+}
+.categories :global(svg) {
+  width: 17px;
+  height: 17px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) minmax(300px, 1fr);
+  gap: 22px;
+}
+.banner,
+aside {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  overflow: hidden;
+}
+.banner {
+  position: relative;
+  background: #332444;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 344px;
+}
+.sr {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+.slides,.slide {width:100%;min-width:0}
+.step {position:absolute;bottom:12px;left:12px;display:flex;gap:6px}
+.step button {background:#19142ee8;border:1px solid #ffffff45;color:white;border-radius:11px;display:grid;place-items:center;width:40px;height:40px;cursor:pointer}
+.step button:first-child :global(svg){transform:rotate(180deg)}
+.step button:hover {color:var(--coin)}
+.banner img {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 66%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 36% center;
+  mask-image: linear-gradient(90deg, black 39%, transparent 82%, transparent);
+  z-index: -1;
+}
+.copy {
+  container-type: inline-size;
+  margin-left: 49%;
+  padding: 24px 24px 28px 0;
+}
+.tag {
+  color: var(--coin);
+  font:
+    bold 13px Atkinson,
+    sans-serif;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.tag :global(svg) {
+  margin-right: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  letter-spacing: -0.035em;
+  margin: 0;
+  font-weight: 800;
+}
+.copy h2 {
+  overflow-wrap: normal;
+  text-wrap: balance;
+  font-size: min(14cqi, clamp(36px, 3.7vw, 56px));
+  line-height: 0.98;
+  margin: 14px 0;
+}
+.copy em {
+  font-style: normal;
+  color: var(--coin);
+}
+p {
+  line-height: 1.45;
+  color: #e3dbf4;
+  margin: 12px 0 20px;
+}
+.copy p {
+  max-width: 34ch;
+  font-size: 17px;
+}
+aside {
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+h2 {
+  font-size: 26px;
+}
+aside h2 {
+  font-size: 23px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+aside h2 :global(svg),
+.heading :global(svg) {
+  color: var(--coin);
+  width: 24px;
+  height: 24px;
+}
+.tour {
+  grid-column:1/-1;
+  padding:9px 12px;
+  margin-top:3px;
+  font-weight:bold;
+  border-radius:12px;
+  background:#ffffff0c;
+  color:var(--coin);
+}
+.tour span {margin-left:auto}
+.tour :global(svg) {width:18px;height:18px}
+.row {
+  flex: 1;
+  text-align: left;
+  width: 100%;
+  gap: 13px;
+  min-height: 49px;
+}
+.row img {
+  width: 81px;
+  height: 49px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.row span {
+  flex: 1;
+  font: bold 17px var(--display);
+}
+.row small {
+  display: block;
+  font:
+    14px Atkinson,
+    sans-serif;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.row > :global(svg) {
+  color: var(--muted);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 32px 0 15px;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 22px 17px;
+}
+
+@media (max-width: 1290px) {
+  .categories {
+    gap: 6px;
+  }
+  .categories a {
+    font-size: 15px;
+    padding: 10px 11px;
+    gap: 6px;
+  }
+}
+@media (max-width: 1220px) {
+  .categories a {
+    font-size: 14px;
+    padding: 10px 9px;
+  }
+  .categories :global(svg) {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .arcade-home {
+    gap: 14px;
+  }
+  .search {
+    margin: 0 auto 0 0;
+  }
+  .copy {
+    margin-left: 43%;
+    padding-right: 12px;
+  }
+  .hero {
+    gap: 14px;
+  }
+  aside {
+    padding: 16px;
+  }
+  .copy p {
+    font-size: 15px;
+  }
+  .actions .btn {
+    padding: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .arcade-home {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 16px 0;
+  }
+  .brand {
+    margin-right: auto;
+  }
+  .search {
+    order: 5;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .copy {
+    margin-left: 50%;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  aside h2 {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
+  }
+  .banner {
+    align-items: end;
+  }
+  .banner img {
+    width: 100%;
+    height: 225px;
+    mask-image: linear-gradient(black 50%, transparent 87%);
+  }
+  .copy {
+    margin: 184px 0 0;
+    padding: 16px;
+  }
+  .arcade-home .brand {
+    font-size: 23px;
+  }
+  .arcade-home .library-name { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .arcade-home span:not(.library-name),
+  kbd,
+  .row :global(svg),
+  .row small {
+    display: none;
+  }
+  .arcade-home {
+    gap: 9px;
+  }
+  .heading h2,
+  aside h2 {
+    font-size: 20px;
+  }
+  .step { inset: 12px 12px auto auto; }
+  .heading a,
+  .heading button {
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .heading {
+    margin-top: 23px;
+  }
+  .row {
+    gap: 6px;
+    min-height: 46px;
+  }
+  .row img {
+    width: 42px;
+    height: 38px;
+  }
+  .row span {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  aside {
+    padding: 12px;
+  }
+  .hero {
+    margin-top: 10px;
+  }
+  .actions .btn {
+    font-size: 16px;
+  }
+}
+  @media(max-width:600px) {
+    .categories a[data-category][aria-current] { order:-4; }
+    .categories [data-category=""][aria-current] { display:none; }
+    .categories [data-category=indie] { order:-1; }
+    .categories [data-category=daily] { order:-2; }
+    .categories [data-category=all] { order:-3; }
+    .copy { margin-top:155px; }
+    .banner img { height:195px; }
+    .copy h2 { font-size:min(14cqi, 34px); }
+    .copy p { margin:8px 0 12px; }
+  }
+  .row small.progress { display:block; color:var(--coin); }
 </style>

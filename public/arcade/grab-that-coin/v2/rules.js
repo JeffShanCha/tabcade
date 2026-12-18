@@ -182,6 +182,12 @@ export function encode(table, shot) {
   )
 }
 export function decode(hash) {
+  return verifyShot(hash)?.table ?? null
+}
+
+// The duel score comes exclusively from replaying a legal shot at the fixed physics rate.
+export function verifyShot(hash) {
+  if (typeof hash !== 'string' || hash.length > 22) return null
   if (!/^#2\.[a-zA-Z0-9_-]{14,19}$/.test(hash)) return null
   let bytes
   try {
@@ -198,12 +204,14 @@ export function decode(hash) {
   for (let i = 4; i < n; i += 2)
     table.walls.push({ ...point(i), angle: (bytes[i] >> 7) + 2 * (bytes[i + 1] >> 7) })
   const shot = { vx: 256 * bytes[n] + bytes[n + 1] - 256, vy: 256 * bytes[n + 2] + bytes[n + 3] - 256 }
-  if (
-    !legalShot(shot) ||
-    layoutError(table) ||
-    encode(table, shot) !== hash ||
-    replay(prepare(table), shot).result !== 'won'
+  if (!legalShot(shot) || layoutError(table) || encode(table, shot) !== hash) return null
+  const result = replay(prepare(table), shot)
+  return result.result === 'won' ? { table, shot, ticks: result.tick } : null
+}
+
+// Wall order and shot direction must not create duplicate gallery entries.
+export function layoutKey({ coin, spring, walls }) {
+  return [coin.x, coin.y, spring.x, spring.y, ...walls.map(w => [w.x, w.y, w.angle].join(',')).sort()].join(
+    '/'
   )
-    return null
-  return table
 }

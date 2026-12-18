@@ -18,16 +18,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
       - name: Scan
         run: node scripts/scan-hn.mjs > added.md && cat added.md
       - name: Check the catalog still builds
         run: npm run build
+      - run: node scripts/check-build.mjs
       - name: Commit
         run: |
-          git add games scripts/hn-seen.txt
+          git add games scripts/hn-seen.txt editorial/queue.json
           git diff --cached --quiet && exit 0
           git config user.name "tabcade-scanner"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           n=$(grep -c '^- ' added.md || true)
           printf 'Add %s games from Show HN\n\n%s\n' "$n" "$(cat added.md)" | git commit -q -F -
+          git pull --rebase origin main
           git push

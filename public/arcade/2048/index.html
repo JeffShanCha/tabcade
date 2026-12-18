@@ -9,6 +9,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
+  <script>if (window !== parent) document.documentElement.classList.add('embedded')</script>
   <div class="container">
     <div class="heading">
       <h1 class="title">2048</h1>
@@ -20,15 +21,15 @@
 
     <div class="above-game">
       <p class="game-intro">Join the numbers and get to the <strong>2048 tile!</strong></p>
-      <a class="restart-button">New Game</a>
+      <button class="restart-button">New Game</button>
     </div>
 
     <div class="game-container">
-      <div class="game-message">
+      <div class="game-message" role="status">
         <p></p>
         <div class="lower">
-          <a class="keep-playing-button">Keep going</a>
-          <a class="retry-button">Try again</a>
+          <button class="keep-playing-button">Keep going</button>
+          <button class="retry-button">Try again</button>
         </div>
       </div>
 
@@ -73,6 +74,7 @@
     </p>
   </div>
 
+  <script src="/arcade/daily.js"></script>
   <script src="/arcade/2048/js/daily.js"></script>
   <script src="/arcade/2048/js/bind_polyfill.js"></script>
   <script src="/arcade/2048/js/classlist_polyfill.js"></script>

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tabcade · Curadoria</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: #1b1631;
+            color: #f4f0ff;
+            font: 16px/1.5 system-ui;
+            max-width: 1120px;
+            margin: auto;
+            padding: 24px;
+        }
+        h1,
+        h2,
+        p {
+            margin: 0 0 12px;
+        }
+        b,
+        a,
+        output {
+            color: #ffd23f;
+        }
+        main {
+            display: grid;
+            grid-template-columns: 35% 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        section,
+        aside {
+            background: #282144;
+            border-radius: 16px;
+            padding: 18px;
+        }
+        input,
+        textarea,
+        button,
+        select {
+            font: inherit;
+            color: inherit;
+            background: #39315b;
+            border: 0;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 3px 0;
+            cursor: pointer;
+        }
+        input,
+        textarea,
+        aside button,
+        select {
+            width: 100%;
+            text-align: left;
+        }
+        aside button:hover,
+        [aria-current='true'] {
+            background: #655796;
+        }
+        #list {
+            max-height: 65vh;
+            overflow: auto;
+            margin-top: 12px;
+        }
+        label {
+            display: grid;
+            grid-template-columns: 1fr 50% 22px;
+            gap: 12px;
+            align-items: center;
+        }
+        input {
+            accent-color: #ffd23f;
+        }
+        small {
+            color: #cec3ef;
+            display: block;
+        }
+        button[value='feature'] {
+            background: #ffd23f;
+            color: #211a32;
+            font-weight: bold;
+        }
+        button:disabled {
+            opacity: 0.4;
+        }
+        textarea {
+            cursor: text;
+        }
+        section {
+            overflow-wrap: anywhere;
+        }
+        @media (max-width: 760px) {
+            main {
+                display: block;
+            }
+            #list {
+                max-height: 200px;
+            }
+            label {
+                grid-template-columns: 1fr 35% 16px;
+            }
+        }
+    </style>
+    <h1>
+        Tabcade
+        <b>·</b>
+        Curadoria
+    </h1>
+    <small>Área local · Teste o jogo antes de aprovar. As decisões ficam no projeto até a publicação.</small>
+    <p><a href="/capas">Revisar capas dos jogos →</a></p>
+    <main>
+        <aside>
+            <input type="search" aria-label="Buscar" placeholder="Buscar jogo ou autor" />
+            <select aria-label="Fila">
+                <option value="">Todos os jogos</option>
+                <option value="pending">Candidatos novos</option>
+                <option value="alert">Revisar cadastro</option>
+                <option value="done">Avaliados</option>
+            </select>
+            <small id="count"></small>
+            <div id="list"></div>
+        </aside>
+        <section>
+            <div role="status" id="feedback"></div>
+            <div id="editor" hidden>
+                <small id="source"></small>
+                <h2></h2>
+                <img id="cover" width="320" height="180" style="max-width:100%;height:auto" alt="" hidden />
+                <small id="cover-note"></small>
+                <p id="description"></p>
+                <p><b id="reason"></b></p>
+                <a target="_blank" rel="noopener noreferrer">Abrir jogo para testar ↗</a>
+                <p>
+                    Confira acesso gratuito, idioma, autoria, controles e anúncios. Avalie cada item de 0 a 5.
+                </p>
+                <div id="ratings"></div>
+                <h2>
+                    <output></output>
+                    / 100
+                </h2>
+                <textarea
+                    placeholder="Observações, dispositivos testados e permissões de capa"
+                    aria-label="Observações"
+                    maxlength="500"
+                ></textarea>
+                <div id="actions">
+                    <button value="approve">Aprovar</button>
+                    <button value="feature">Destacar · 80+</button>
+                    <button value="reject"></button>
+                    <button value="unlist">Ocultar do catálogo</button>
+                </div>
+                <small>Reprovar um jogo já cadastrado retira o destaque e mantém a ficha para revisão.</small>
+            </div>
+        </section>
+    </main>
+    <script>
+        const $ = s => document.querySelector(s)
+        let items = [],
+            active,
+            values = []
+        const criteria = [
+            'Diversão · 25',
+            'Toque · 20',
+            'Visual · 15',
+            'Carregamento · 15',
+            'Rejogabilidade · 10',
+            'Originalidade · 10',
+            'Anúncios · 5'
+        ]
+        function score() {
+            const total = values.reduce((s, n, i) => s + n * [5, 4, 3, 3, 2, 2, 1][i], 0)
+            $('output').textContent = total
+            $('[value=feature]').disabled = total < 80 || !active.approve
+        }
+        function choose(item) {
+            active = item
+            $('#editor').hidden = !item
+            if (!item) return
+            $('#source').textContent =
+                item.id + ' · ' + (item.review?.decision || (item.pending ? 'Candidato' : 'Catálogo'))
+            $('h2').textContent = item.title
+            $('#description').textContent = item.detail
+            $('#reason').textContent = item.reason
+            $('#cover').hidden = !item.cover?.kind || !!item.cover.hidden
+            if (!$('#cover').hidden) $('#cover').src = '/covers/' + item.id + '.webp'
+            $('#cover-note').textContent = item.installed ? 'Capa instalada' : item.cover?.kind ? 'Prévia privada · Aprovar o jogo não publica a imagem.' : ''
+            $('#editor a').href = item.url.startsWith('https://') ? item.url : '#'
+            $('textarea').value = item.review?.notes || ''
+            $('[value=unlist]').hidden = !!item.pending
+            $('[value=approve]').disabled = !item.approve
+            $('[value=reject]').textContent = item.pending ? 'Rejeitar' : 'Sinalizar revisão'
+            values = item.review?.ratings.slice() || Array(7).fill(0)
+            $('#ratings').replaceChildren(
+                ...criteria.map((name, i) => {
+                    const row = document.createElement('label'),
+                        input = document.createElement('input'),
+                        value = document.createElement('b')
+                    input.type = 'range'
+                    input.min = 0
+                    input.max = 5
+                    input.value = values[i]
+                    value.textContent = values[i]
+                    input.oninput = () => {
+                        value.textContent = values[i] = +input.value
+                        score()
+                    }
+                    row.append(name, input, value)
+                    return row
+                })
+            )
+            score()
+        }
+        function render() {
+            const filter = $('select').value
+            const matches = items.filter(
+                i =>
+                    (i.title + ' ' + i.id).toLowerCase().includes($('input').value.toLowerCase()) &&
+                    (!filter ||
+                        (filter === 'alert' ? i.reason && !i.review : filter === 'done' ? i.review : i.pending))
+            )
+            $('#count').textContent = matches.length + ' de ' + items.length
+            $('#list').replaceChildren(
+                ...matches.map(i => {
+                    const button = document.createElement('button')
+                    button.textContent = (i.review ? i.review.score + ' · ' : i.reason ? '⚑ ' : '') + i.title
+                    button.onclick = () => {
+                        choose(i)
+                        mark()
+                    }
+                    return button
+                })
+            )
+            function mark() {
+                ;[...$('#list').children].forEach((b, n) =>
+                    b.setAttribute('aria-current', matches[n] === active)
+                )
+            }
+            choose(matches[0])
+            mark()
+        }
+        async function load() {
+            items = await (await fetch('/items')).json()
+            render()
+        }
+        $('input').oninput = render
+        $('select').onchange = render
+        $('#actions').onclick = async e => {
+            if (!e.target.value) return
+            const res = await fetch('/review', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: active.id,
+                    ratings: values,
+                    decision: e.target.value,
+                    notes: $('textarea').value
+                })
+            })
+            $('#feedback').textContent = await res.json()
+            if (res.ok) await load()
+        }
+        load()
+    </script>
+</html>

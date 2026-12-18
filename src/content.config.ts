@@ -41,15 +41,19 @@ const games = defineCollection({
       source_url: url.optional(), // original post (Reddit, Show HN, itch devlog...)
       source_code: url.optional(), // public repository, if any
       description: z.string().min(10).max(300), // 1–2 sentences, in English
+      descriptionPt: z.string().min(10).max(300).optional(),
       genre: z.enum(Object.keys(GENRES) as [keyof typeof GENRES]),
       tags: z.array(z.string().regex(/^[a-z0-9-]+$/, 'lowercase-with-dashes')).max(8).default([]),
-      mobile: z.boolean().default(false), // only true when it really works with touch
-      multiplayer: z.enum(['none', 'local', 'online']).default('none'),
+      mobile: z.boolean().optional(), // only true when it really works with touch
+      multiplayer: z.enum(['none', 'local', 'online']).optional(),
       ai: z.union([z.boolean(), z.array(z.enum(AI_PARTS)).min(1)]).optional(), // omit = not stated
       ads: yesNoUnknown, // the game itself shows ads
       purchases: yesNoUnknown, // in-game purchases or paid unlocks
       needs: z.string().max(80).optional(), // what the player must bring: "Doom IWAD", "an account"...
       stage: z.string().max(20).optional(), // prototype, alpha, beta, 1.0...
+      coverCredit: z.string().min(1).max(120).optional(),
+      coverSource: url.optional(),
+      coverNotice: z.string().regex(/^\/licenses\/[a-z0-9-]+\.txt$/).optional(),
       cover: image().optional(), // image next to the manifest, 16:9; yours or used with permission
       added: z.coerce.date(),
     }),

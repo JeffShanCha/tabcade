@@ -2,3 +2,10 @@ node_modules
 dist
 .astro
 .wrangler
+
+# Unlicensed cover candidates, local review only
+.cover-review/
+
+# Local analytics exports
+/srcdoc.pdf
+/tabcade.app-Performance-on-Search-*.zip

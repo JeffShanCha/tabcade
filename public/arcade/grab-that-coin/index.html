@@ -28,9 +28,14 @@
             <nav id="tables"></nav>
             <div class="board-heading"><strong id="table-name"></strong><span id="banks"></span></div>
             <canvas tabindex="0" width="800" height="600" aria-describedby="hint"></canvas>
+            <div id="race" hidden>
+              <div><strong id="rival"></strong><strong id="you"></strong></div>
+              <div class="track"><i></i></div>
+            </div>
             <p id="hint" role="status"></p>
             <div class="actions">
-                <button id="next" hidden></button><button id="edit"></button><button id="share" hidden></button>
+                <button id="share" hidden></button><button id="again" hidden></button>
+                <button id="next" hidden></button><button id="edit"></button>
             </div>
             <fieldset id="tools" hidden>
               <legend></legend>
@@ -39,6 +44,19 @@
               <p id="rule"></p><button id="test"></button><button id="cancel"></button>
             </fieldset>
             <input id="link" readonly hidden />
+            <details id="submit-table" hidden>
+              <summary></summary>
+              <p></p><button></button><span role="status"></span>
+            </details>
+            <details id="gallery">
+              <summary></summary>
+              <nav id="bonus"></nav>
+              <section id="community">
+                <h2></h2><p role="status"></p>
+                <nav></nav><button id="reload-tables" hidden></button>
+              </section>
+              <section id="personal" hidden><p></p><nav></nav></section>
+            </details>
         </template>
         <script type="module" src="/arcade/grab-that-coin/boot.js"></script>
     </body>

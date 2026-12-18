@@ -2,6 +2,26 @@
 // arcade.ts attaches these as each game's `pt` field; a missing slug fails the build.
 // Button names inside third-party games stay as the game shows them.
 export const arcadePt: Record<string, { title?: string; description: string; controls: string }> = {
+  pairs: {
+    title: 'Pares Estelares',
+    description: 'Um jogo da memória com seis, oito ou doze pares de símbolos. Tente bater seu recorde de jogadas em cada tabuleiro.',
+    controls: 'Vire duas cartas por vez. Os pares iguais ficam à vista. Toque nas cartas ou use as setas e Enter.',
+  },
+  'tile-shift': {
+    title: 'Em Ordem',
+    description: 'Deslize as peças numeradas em três tamanhos de tabuleiro. As peças na posição correta ficam turquesa.',
+    controls: 'Toque na peça ao lado do espaço livre ou use as setas e Enter. Ordene cada linha da esquerda para a direita e deixe a última casa vazia. Use Desfazer para voltar uma jogada.',
+  },
+  minesweeper: {
+    title: 'Campo Minado',
+    description: 'Abra todas as casas seguras em três tamanhos de campo. A primeira jogada libera uma área segura. Tente superar seu melhor tempo em cada nível.',
+    controls: 'Selecione Abrir ou Marcar e toque na casa. Os números indicam quantas minas há ao redor. Use o botão direito ou F para marcar. Navegue com as setas e abra com Enter.',
+  },
+  nonogram: {
+    title: 'Nonograma',
+    description: 'Revele doze desenhos de pixel art usando lógica. Comece com grades de 5 por 5 e avance até 7 por 7.',
+    controls: 'Cada número indica quantas casas seguidas pintar. Deixe ao menos um espaço entre grupos. Toque de novo para apagar. Marque vazios com F ou o botão direito. Use as setas e Enter para jogar pelo teclado.',
+  },
   'moto-x3m': {
     description: 'Pilote uma moto de trilha por pistas cheias de obstáculos. Segure o equilíbrio nos saltos e tire uns segundos do seu melhor tempo.',
     controls: 'Use as setas pra acelerar, frear e inclinar a moto. No celular, use os controles da tela.',
@@ -258,17 +278,27 @@ export const arcadePt: Record<string, { title?: string; description: string; con
     description: 'Adivinhe a palavra do dia, em inglês, com cinco letras e seis tentativas. Cada palpite mostra quais letras estão no lugar certo e quais estão em outra posição.',
     controls: 'Digite uma palavra no teclado ou nas teclas da tela e aperte Enter. Rosa é letra certa no lugar certo; azul é letra que existe na palavra, mas em outro lugar. Palavra nova à meia-noite.',
   },
+  'pocket-pilot': {
+    title: 'Piloto de Bolso',
+    description: 'Dois destinos. Qual fica mais perto? Faça cinco voos pelo mundo a cada dia. No último, a diferença pode ser bem pequena.',
+    controls: 'Escolha a cidade mais próxima. Arraste o globo para explorar. A cada resposta, compare as distâncias e voe para o destino mais próximo. Use Tab e Enter para jogar pelo teclado.',
+  },
+  'last-metro': {
+    title: 'Último Metrô',
+    description: 'Conduza o último trem por três mapas novos a cada noite. Passe uma vez por cada estação e termine na estrela dourada. Consegue chegar sem dicas?',
+    controls: 'Toque na estação vizinha, arraste pelos trilhos ou use as setas. Os túneis roxos levam direto à outra ponta. Para desfazer, use Backspace. Compartilhe o resultado e desafie seus amigos nos mesmos mapas.',
+  },
   'cat-from-402': {
     title: 'Cadê o Gato do 402?',
     description: 'Observe as janelas do prédio. Quando as persianas reabrirem, um objeto vai estar diferente. Você consegue descobrir onde o gato aprontou nas três rodadas?',
-    controls: 'Observe os apartamentos acesos por oito segundos ou escolha “Já memorizei” para fechar as persianas antes. Quando reabrirem, toque na janela que mudou. Você também pode usar Tab e Enter. Compartilhe o placar para desafiar um amigo no mesmo mistério.',
+    controls: 'Observe os apartamentos acesos por oito segundos ou escolha “Já memorizei” para fechar as persianas antes. Quando reabrirem, toque na janela que mudou. Você também pode usar Tab e Enter. Compartilhe o placar para desafiar um amigo no mesmo mistério. No treino, jogue novas rodadas sem limite de tempo e sem alterar o placar diário.',
   },
   tabwing: {
     description: 'Bata as asas de um passarinho entre pilhas de abas do navegador. O percurso de hoje é igual pra todo mundo: tente quantas vezes quiser e compartilhe seu melhor voo.',
     controls: 'Toque, clique ou aperte Espaço pra bater as asas. Passe pelos vãos sem encostar nas abas nem no chão. Percurso novo à meia-noite.',
   },
   'grab-that-coin': {
-    description: 'Minigolfe de tabela. Passe por seis mesas com a moeda escondida atrás de paredes, depois monte a sua armadilha, prove que tem solução e desafie um amigo.',
+    description: 'Faça tabela para pegar a moeda. Jogue em doze mesas, crie a sua ou desafie um amigo por link. A tacada mais rápida vence, mesmo que cada um jogue em um horário.',
     controls: 'Arraste em qualquer ponto da mesa na direção da tacada e solte. Quanto mais longe arrastar, mais forte. No teclado, foque a mesa, ajuste com as setas, use Shift pra mira fina e Espaço pra tacar. Em Criar mesa, arraste a moeda, a mola e até três paredes, gire as paredes 45° e acerte a sua tacada pra liberar o link do desafio.',
   },
 };

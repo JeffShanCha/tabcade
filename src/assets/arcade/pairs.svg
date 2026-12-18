@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<defs>
+<radialGradient id="sky"><stop stop-color="#7347aa"/><stop offset="1" stop-color="#211641"/></radialGradient>
+<g id="card">
+<rect x="-140" y="-180" width="280" height="382" rx="36" fill="#10092b"/>
+<rect x="-140" y="-190" width="280" height="378" rx="36" fill="#322562" stroke="#b9a6ff" stroke-width="10"/>
+<path d="M0-112 34-38 115-28 56 29 70 110 0 70-70 110-56 29-115-28-34-38Z" fill="#ffbf39" stroke="#ffeb88" stroke-width="9" stroke-linejoin="round"/>
+<path d="M-29 1v14M29 1v14M-10 22q10 12 20 0" stroke="#422041" stroke-width="12" stroke-linecap="round" fill="none"/>
+<path d="M-110-143h28m-14-14v28M83 143h28m-14-14v28" stroke="#ffdc53" stroke-width="10" stroke-linecap="round"/>
+</g></defs>
+<rect width="960" height="540" fill="url(#sky)"/>
+<path d="M80 41l8 29 29 8-29 8-8 29-8-29-29-8 29-8zM867 327l12 40 40 12-40 12-12 40-12-40-40-12 40-12zM487 17l7 25 25 7-25 7-7 25-7-25-25-7 25-7z" fill="#65eedb"/>
+<use href="#card" transform="translate(325 265) rotate(-14)"/><use href="#card" transform="translate(628 275) rotate(12)"/>
+</svg>

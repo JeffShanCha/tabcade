@@ -1,15 +1,20 @@
 ---
+import Icon from './Icon.astro';
 import { Image } from 'astro:assets';
 import { inLang, type ArcadeGame } from '../arcade';
 import { localize, strings } from '../i18n';
 
-interface Props { game: ArcadeGame }
+interface Props { game: ArcadeGame; compact?: boolean }
+const compact = Astro.props.compact;
 const game = inLang(Astro.props.game, Astro.currentLocale);
 const t = strings(Astro.currentLocale);
-const searchText = [game.title, game.developer, game.genreLabel, game.description].join(' ').toLowerCase();
+const searchText = [game.title, Astro.props.game.title, Astro.props.game.pt.title, game.developer, game.genreLabel, Astro.props.game.genreLabel, game.genre, Astro.props.game.description, Astro.props.game.pt.description].join(' ').toLowerCase();
 ---
 <li
-  class="card arcade-card"
+  class:list={['card','arcade-card',{compact}]}
+  data-playgama={game.provider === 'Playgama' ? '1' : ''}
+  data-original={game.id.startsWith('tabcade/') ? '1' : ''}
+  data-slug={game.slug}
   data-id={game.id}
   data-text={searchText}
   data-genre={game.genre}
@@ -26,7 +31,8 @@ const searchText = [game.title, game.developer, game.genreLabel, game.descriptio
     </span>
     <span class="play-mark" aria-hidden="true">▶</span>
   </a>
-  <button class="btn ghost" type="button" data-save={game.id} aria-pressed="false" aria-label={t.saveAria(game.title)}>{t.save}</button>
+  {compact ? <button type="button" class="bookmark" data-icon data-save={game.id} aria-pressed="false" aria-label={t.saveAria(game.title)}><Icon name="save"/></button> :
+  <button class="btn ghost" type="button" data-save={game.id} aria-pressed="false" aria-label={t.saveAria(game.title)}>{t.save}</button>}
 </li>
 
 <style>
@@ -40,4 +46,14 @@ const searchText = [game.title, game.developer, game.genreLabel, game.descriptio
   .play-mark { position: absolute; bottom: 15px; right: 13px; color: var(--coin); font-size: .75rem; }
   .game-link:hover { box-shadow: 0 0 0 1px var(--coin); }
   .btn { align-self: flex-start; margin: 0 12px 12px; padding: 6px 12px; }
+  .compact { position:relative; background:none; border:none; }
+  .compact .game-details { padding:10px 0 0; }
+  .compact .play-mark { display:none; }
+  .compact img { border-radius:14px; }
+  .compact .game-link:hover { box-shadow:none; color:var(--coin); }
+  .compact .game-link:hover img { box-shadow:0 0 0 3px var(--coin); }
+  .bookmark { position:absolute; right:7px; top:7px; width:35px; height:35px; display:grid; place-items:center; background:#19142ede; border:none; color:white; border-radius:10px; cursor:pointer; }
+  .bookmark:hover, .bookmark[aria-pressed=true] { color:var(--coin); }
+  .bookmark[aria-pressed=true] :global(svg) { fill:currentColor; }
+  @media(max-width:600px){.compact .game-title {font-size:1rem}.bookmark {width:40px;height:40px}}
 </style>

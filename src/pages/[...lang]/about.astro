@@ -5,6 +5,13 @@ import { langParams, strings } from '../../i18n';
 
 export const getStaticPaths = langParams;
 const t = strings(Astro.currentLocale);
+const ads = !!(import.meta.env.PUBLIC_ADSENSE_CLIENT?.trim() && import.meta.env.PUBLIC_ADSENSE_SLOT?.trim());
+const request = 'https://github.com/gugutz/tabcade/issues/new?' + new URLSearchParams({
+  title: 'Cover / Capa · ',
+  body: Astro.currentLocale === 'pt-BR'
+    ? 'Ficha do jogo (URL)\n\nRelação com o jogo\n\nAlteração solicitada ou remoção\n\nFonte ou créditos corretos (opcional)\n'
+    : 'Listing URL\n\nYour connection to the game\n\nRequested change or removal\n\nSource or correct credit (optional)\n'
+});
 const pt = Astro.currentLocale === 'pt-BR';
 ---
 <Base title={t.aboutTitle} description={t.aboutDescription(SITE_NAME)}>
@@ -15,16 +22,21 @@ const pt = Astro.currentLocale === 'pt-BR';
   <h2>Créditos</h2>
   <p>Os jogos do fliperama rodam aqui e dão crédito a quem fez. As fichas indie creditam o dev e mandam você pro site dele pra jogar. Quando existe, o post original fica linkado.</p>
 
+  <h2 id="artwork">Capas e direitos de imagem</h2>
+  <p>As capas ilustradas do Tabcade representam o tema do jogo. A aparência da partida pode ser diferente. Usamos imagens dos criadores quando o envio, a licença ou o material de imprensa permite. As fichas indicam a fonte e os créditos quando aplicável.</p>
+  <p>Algumas ilustrações combinam fundos e títulos do Tabcade com ícones do <a href="https://github.com/jdecked/twemoji/tree/v15.1.0">Twemoji</a>, de Twitter, Inc. e colaboradores, sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adaptamos o tamanho, a rotação e a composição dos ícones.</p>
+  <p>Se você criou o jogo ou detém os direitos da imagem, pode <a href={request}>solicitar troca, correção de crédito ou remoção</a>. Informe o link da ficha e sua relação com o jogo. O pedido no GitHub é público. Evite dados pessoais e documentos privados.</p>
   <h2>Como os jogos são escolhidos</h2>
-  <p>O fliperama tem títulos licenciados da Playgama, a versão pro navegador do Freedoom (código aberto) e o 2048 do Gabriele Cirulli, hospedado no Tabcade, além de jogos diários feitos pro Tabcade, como Tabword e Daily 2048. Os jogos do fliperama são escolhidos a dedo pela nota dos jogadores, pela variedade e pela qualidade; imitações de jogos famosos ficam de fora. As fichas indie vêm de envios da comunidade e de posts públicos, inclusive de uma busca automática no Show HN.</p>
+  <p>O fliperama tem títulos licenciados da Playgama, a versão pro navegador do Freedoom (código aberto) e o 2048 do Gabriele Cirulli, hospedado no Tabcade, além de jogos diários feitos pro Tabcade, como Tabword e Daily 2048. Os jogos do fliperama são escolhidos a dedo pela nota dos jogadores, pela variedade e pela qualidade; imitações de jogos famosos ficam de fora. As fichas indie vêm de envios da comunidade e de posts públicos, inclusive de uma busca automática no Show HN. Casos ambíguos vão para revisão. A triagem automática não garante que cada jogo tenha sido testado.</p>
 
   <h2 id="add">Adicionar, corrigir ou remover um jogo</h2>
   <p>O catálogo é aberto: cada jogo é um arquivinho YAML no repositório do projeto, numa pasta com o nome do dev. Pra adicionar seus jogos, abra um pull request com a sua pasta; o formato está explicado no <a href="https://github.com/gugutz/tabcade/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> do <a href="https://github.com/gugutz/tabcade">repositório no GitHub</a> (em inglês). Os devs podem pedir pra editar ou tirar o jogo deles quando quiserem.</p>
 
   <h2 id="privacy">Privacidade</h2>
-  <p>O Tabcade mostra anúncios do Google AdSense em algumas das próprias páginas, nunca dentro ou do lado de um jogo. O Google e os parceiros dele podem usar cookies pra mostrar e medir esses anúncios; veja <a href="https://policies.google.com/technologies/partner-sites?hl=pt-BR">como o Google usa as informações de sites que usam os serviços dele</a>. Onde a lei exige, você é consultado antes.</p>
-  <p>A Playgama pode mostrar anúncios, usar cookies e tratar dados das partidas de acordo com a <a href="https://playgama.com/confidential">política de privacidade dela</a>. A <a href="https://github.com/danborden1/doom-web">versão web do Freedoom</a> fica hospedada no GitHub Pages. O tabuleiro do 2048, os jogos diários e sua sequência no Tabword ficam salvos no seu navegador. Os links indie abrem outros sites, com políticas próprias.</p>
-  <p>O Grab That Coin conta quantas vezes um desafio é aberto, as primeiras tacadas, os primeiros erros e as novas tentativas depois do primeiro erro. Esses totais diários não usam cookies de análise nem identificam jogadores. A mesa do desafio e a tacada vencedora vão dentro do próprio link.</p>
+  {ads && <p>O Tabcade mostra anúncios do Google AdSense em algumas das próprias páginas, nunca dentro ou do lado de um jogo. O Google e os parceiros dele podem usar cookies pra mostrar e medir esses anúncios; veja <a href="https://policies.google.com/technologies/partner-sites?hl=pt-BR">como o Google usa as informações de sites que usam os serviços dele</a>. Onde a lei exige, você é consultado antes.</p>}
+  <p>A Playgama pode mostrar anúncios, usar cookies e tratar dados das partidas de acordo com a <a href="https://playgama.com/confidential">política de privacidade dela</a>. A <a href="https://github.com/danborden1/doom-web">versão web do Freedoom</a> fica hospedada no GitHub Pages. Os melhores tempos dos clássicos, o tabuleiro do 2048, os jogos diários e sua sequência no Tabword ficam salvos no seu navegador. Os links indie abrem outros sites, com políticas próprias.</p>
+  <p>O Grab That Coin conta quantas vezes um desafio é aberto, as primeiras tacadas, os primeiros erros, novas tentativas, vitórias e toques no botão de desafio. Esses totais diários não usam cookies de análise nem identificam jogadores. A mesa do desafio e a tacada vencedora vão dentro do próprio link. A galeria guarda até seis criações recentes neste navegador. Se você escolher “Enviar para avaliação”, o Tabcade recebe e guarda a mesa e a tacada vencedora. As selecionadas ficam disponíveis para todos, sem nome de autor.</p>
+  <p>Para limitar excesso de requisições, a Cloudflare usa o IP da conexão em contadores temporários separados das métricas de jogo. O histórico dos últimos cinco jogos abertos no fliperama fica neste navegador. Você pode limpá-lo na página inicial.</p>
   <p>A “Minha biblioteca” usa o armazenamento local. Quando você salva um jogo, o navegador cria um link aleatório da biblioteca. O servidor guarda um hash da chave do link e os IDs dos jogos salvos, pra sua lista abrir em outro aparelho. Quem tiver o link vê e altera essa biblioteca.</p>
 </>) : (<>
   <p>{SITE_NAME} is a browser arcade and a discovery hub for indie games shared by small studios and solo developers.</p>
@@ -32,16 +44,21 @@ const pt = Astro.currentLocale === 'pt-BR';
   <h2>Credit</h2>
   <p>Arcade games run here and credit the original developers. Indie listings credit the developer and send you to the developer’s site to play. The original post is linked when available.</p>
 
+  <h2 id="artwork">Covers and image rights</h2>
+  <p>Tabcade illustrations depict a game's theme. Gameplay may look different. We use creators’ images when authorized by a submission, license or press kit. Listings include source and credit information where applicable.</p>
+  <p>Some illustrations pair Tabcade backgrounds and lettering with <a href="https://github.com/jdecked/twemoji/tree/v15.1.0">Twemoji</a> graphics by Twitter, Inc. and contributors under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We resized, rotated and combined the icons.</p>
+  <p>Developers and rights holders can <a href={request}>request a replacement, credit correction or removal</a>. Include the listing URL and your connection to the game. GitHub issues are public. Please keep personal details and private documents out of your request.</p>
   <h2>How games are picked</h2>
-  <p>The arcade includes licensed Playgama titles, the open-source Freedoom browser build and Gabriele Cirulli’s 2048, hosted on Tabcade, plus two daily puzzles made for Tabcade: Tabword and Daily 2048. Arcade games are chosen by hand for player ratings, variety and quality; knock-offs of famous games are left out. Indie listings come from community submissions and public posts, including an automatic Show HN scan.</p>
+  <p>The arcade includes licensed Playgama titles, the open-source Freedoom browser build and Gabriele Cirulli’s 2048, hosted on Tabcade, alongside Tabcade games such as Tabword, Tabwing and Where’s the Cat from 402? Arcade games are chosen by hand for player ratings, variety and quality; knock-offs of famous games are left out. Indie listings come from community submissions and public posts, including an automatic Show HN scan. Uncertain submissions go to review. Some listings have only had automated checks.</p>
 
   <h2 id="add">Add, fix or remove a game</h2>
   <p>The catalog is open: each game is a small YAML file in the project's repository, in a folder named after its developer. To add your games, open a pull request with your folder; the format is explained in <a href="https://github.com/gugutz/tabcade/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> in the <a href="https://github.com/gugutz/tabcade">GitHub repository</a>. Developers can ask for their game to be edited or removed at any time.</p>
 
   <h2 id="privacy">Privacy</h2>
-  <p>Tabcade shows Google AdSense ads on some of its own pages, never inside or next to a game player. Google and its partners may use cookies to serve and measure these ads; see <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>. Where the law requires it, you are asked for consent first.</p>
-  <p>Playgama may serve ads, set cookies and process gameplay information under its <a href="https://playgama.com/confidential">privacy policy</a>. GitHub Pages hosts the <a href="https://github.com/danborden1/doom-web">Freedoom web build</a>. The 2048 board, the daily puzzles and your Tabword streak are saved in your browser. Indie links open other sites with their own policies.</p>
-  <p>Grab That Coin counts challenge opens, first shots, first misses and retries after a first miss. These daily totals use no analytics cookies or player IDs. The challenge layout and winning shot travel in the shared link.</p>
+  {ads && <p>Tabcade shows Google AdSense ads on some of its own pages, never inside or next to a game player. Google and its partners may use cookies to serve and measure these ads; see <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>. Where the law requires it, you are asked for consent first.</p>}
+  <p>Playgama may serve ads, set cookies and process gameplay information under its <a href="https://playgama.com/confidential">privacy policy</a>. GitHub Pages hosts the <a href="https://github.com/danborden1/doom-web">Freedoom web build</a>. Classic game best times, the 2048 board, the daily puzzles and your Tabword streak are saved in your browser. Indie links open other sites with their own policies.</p>
+  <p>Grab That Coin counts challenge opens, first shots, first misses, retries, wins and taps on the challenge button. These daily totals use no analytics cookies or player IDs. The challenge layout and winning shot travel in the shared link. The gallery stores up to six recent creations in this browser. If you choose “Send for review”, Tabcade receives and saves the layout and winning shot. Selected tables are public without author names.</p>
+  <p>To limit excessive requests, Cloudflare uses the connection IP in temporary counters separate from gameplay metrics. Your last five arcade launches stay in this browser. You can clear this history on the home page.</p>
   <p>“My library” uses local storage. When you save a game, your browser creates a random library link. The server stores a hash of the link’s key and the saved game IDs so your list can open on another device. Anyone with the link can see and change that library.</p>
 </>)}
 </Base>

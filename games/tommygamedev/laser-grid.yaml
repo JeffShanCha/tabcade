@@ -2,7 +2,11 @@
 title: "Laser Grid"
 play_url: https://lasergrid.app/?from=rd-hn
 source_url: https://news.ycombinator.com/item?id=50630047
-description: "Turn the mirrors and guide the light to every crystal, from easy to hard. Free, with no ads and no sign-up, on your phone or computer."
+description: "Rotate mirrors to guide a laser through every crystal. Includes a daily puzzle."
+descriptionPt: "Gire espelhos para levar o laser a todos os cristais. Inclui um desafio diário."
+mobile: true
+needs: ""
+tags: [daily, logic, laser]
 genre: puzzle
 ai: true
 ads: unknown

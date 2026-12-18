@@ -1,0 +1,239 @@
+@font-face {
+  font-family: Metro;
+  src: url('/fonts/bricolage.woff2');
+}
+@font-face {
+  font-family: Atkinson;
+  src: url('/fonts/atkinson-400.woff2');
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  color: #f7f6ff;
+  background: #10152e url('/arcade/last-metro/city.svg') center bottom/cover no-repeat;
+  font:
+    17px Atkinson,
+    sans-serif;
+}
+main {
+  --line: #53f3cc;
+  width: min(96vw, max(276px, 100dvh - 172px), 490px);
+  background: #0b112bea;
+  border: 1px solid #969cda66;
+  box-shadow: 0 15px 70px #08052570;
+  border-radius: 22px;
+  padding: 10px;
+  margin: 6px auto;
+}
+h1 {
+  font: 800 24px Metro;
+  text-align: center;
+  margin: 0 0 6px;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  padding: 1px 5px 9px;
+  font:
+    750 clamp(16px, 4.8vw, 22px) Metro,
+    sans-serif;
+}
+strong {
+  background: var(--line);
+  color: #0a172e;
+  border-radius: 9px;
+  padding: 4px 9px;
+}
+#count {
+  margin-left: auto;
+  font: 16px Atkinson;
+  color: #dddff9;
+}
+#board {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: linear-gradient(150deg, #152548, #171733);
+  border-radius: 15px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#board > svg,
+#stops {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#tracks,
+#ride {
+  stroke: #54648c;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+#ride {
+  stroke: var(--line);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 1px var(--line));
+}
+#stops {
+  display: grid;
+  grid-template-columns: repeat(var(--size), 1fr);
+  grid-template-rows: repeat(var(--size), 1fr);
+}
+button {
+  color: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  font:
+    700 16px Metro,
+    sans-serif;
+}
+#stops button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 18%;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+#stops button::before {
+  content: '';
+  display: block;
+  background: #142041;
+  box-shadow: 0 0 0 3px #101837;
+  width: 27%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: clamp(3px, 0.9vw, 5px) solid #eef6ff;
+}
+#stops .used::before {
+  border-color: var(--line);
+  background: var(--line);
+  width: 14%;
+  box-shadow: none;
+}
+#stops .option::before {
+  background: #23515d;
+  box-shadow:
+    0 0 0 3px #0b1e38,
+    0 0 0 5px var(--line);
+}
+#stops .express::before {
+  background: #5b3da8;
+  border: 4px double #f1dbff;
+  width: 40%;
+  box-shadow: 0 0 0 4px #ac7dff;
+}
+#stops .express::after {
+  content: '⇄';
+  font-size: clamp(13px, 3.6vw, 22px);
+  position: absolute;
+}
+#stops .train::before,
+#stops .end::before {
+  display: none;
+}
+#stops .train svg,
+#stops .end svg {
+  width: 62%;
+  filter: drop-shadow(0 2px 5px #090926);
+}
+.train svg {
+  animation: arrive 0.18s ease-out;
+}
+#stops .tip {
+  outline: 3px dashed #ffe37b;
+  outline-offset: -4px;
+}
+#stops .tip::before {
+  background: #ffd569;
+}
+#stops button:focus-visible,
+button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -3px;
+}
+@keyframes arrive {
+  from {
+    transform: scale(0.65);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+p {
+  text-wrap: balance;
+  font-size: clamp(15px, 4vw, 17px);
+  min-height: 2.35em;
+  line-height: 1.16;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  margin: 7px 1px;
+}
+footer button {
+  flex: 1;
+  background: #26355c;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 4px;
+  color: #f7f7ff;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#hint {
+  color: #ffe090;
+}
+#next {
+  background: var(--line);
+  color: #081a31;
+}
+@media (hover: hover) {
+  button:not(:disabled):hover {
+    filter: brightness(1.35);
+  }
+  #stops button:hover {
+    background: #ffffff14;
+  }
+}
+@media (max-width: 345px), (max-height: 540px) {
+  main {
+    padding: 6px;
+    margin: 2px auto;
+  }
+  header {
+    padding-bottom: 4px;
+  }
+  footer {
+    gap: 4px;
+  }
+  footer button {
+    font-size: 14px;
+  }
+  p {
+    margin: 4px 0;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}

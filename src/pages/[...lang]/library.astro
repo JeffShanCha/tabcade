@@ -1,54 +1,122 @@
 ---
+import LibraryStatus from '../../components/LibraryStatus.astro';
 import Base from '../../layouts/Base.astro';
-import Card from '../../components/Card.astro';
-import ArcadeCard from '../../components/ArcadeCard.astro';
-import { arcadeGames } from '../../arcade';
-import { games } from '../../games';
-import { langParams, strings } from '../../i18n';
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import EditorialCover from '../../components/EditorialCover.astro';
+import { arcadeGames, inLang } from '../../arcade';
+import { games, editorialCovers } from '../../games';
+import { genreLabel, langParams, strings, localize, lang } from '../../i18n';
 
 export const getStaticPaths = langParams;
 const t = strings(Astro.currentLocale);
+const pt = Astro.currentLocale === 'pt-BR';
+const locale = lang(Astro.currentLocale);
+const thumb = async (cover?: ImageMetadata) => !cover ? '' :
+  cover.format === 'gif' ? cover.src : (await getImage({ src: cover, width: 480 })).src;
+// Only the personal library uses this compact index. The public catalog keeps crawlable HTML.
+const entries = await Promise.all([
+  ...arcadeGames.map(async entry => {
+    const g = inLang(entry, locale);
+    return [g.id, g.title, localize(g.path, locale), g.genreLabel, await thumb(g.cover)];
+  }),
+  ...games.map(async g => [
+    g.id, g.title, localize('/games/' + g.id, locale),
+    (g.listed ? t.indie : pt ? 'Arquivado' : 'Archived') + ' · ' + genreLabel(g.genre, locale) + ' · ' + t.by(g.dev.name),
+    await thumb(g.cover), g.listed ? g.play_url : ''
+  ])
+]);
 ---
 <Base title={t.libTitle} description={t.libDescription}>
-  <h1>{t.libTitle}</h1>
-  <section id="link" class="link" hidden>
-    <h2>{t.libLink}</h2>
-    <p class="muted">{t.libLinkNote}</p>
-    <div class="row">
-      <input id="url" type="text" readonly aria-label={t.libLink} />
-      <button class="btn" type="button" id="copy" data-copied={t.copied}>{t.copyLink}</button>
+  <div id="library-page">
+    <div class="title"><h1>{t.libTitle}</h1><LibraryStatus/></div>
+    <section class="panel" id="incoming" hidden aria-labelledby="incoming-title">
+      <h2 id="incoming-title">{pt ? 'Outra biblioteca' : 'Another library'}</h2>
+      <p id="comparison" aria-live="polite"></p>
+      <p id="merge-note">{pt ? 'Juntar adiciona seus favoritos à lista do link. Quem usa o link poderá vê-los. Sua lista anterior fica disponível neste navegador.' : 'Merging adds your favorites to the linked library. Anyone using that link will see them. Your previous library stays available in this browser.'}</p>
+      <div class="row">
+        <button class="btn" id="open-only">{pt ? 'Abrir sem misturar' : 'Open separately'}</button>
+        <button class="btn ghost" id="merge">{pt ? 'Juntar jogos' : 'Merge games'}</button>
+        <button class="btn ghost" id="cancel">{pt ? 'Cancelar' : 'Cancel'}</button>
+      </div>
+    </section>
+    <section class="panel" id="recovery" hidden>
+      <h2>{pt ? 'Alterações da versão anterior' : 'Changes from the previous version'}</h2>
+      <p>{pt ? 'Compare com a cópia local abaixo. Confira as remoções na lista atual. Só adicionaremos os jogos ausentes se você escolher recuperar.' : 'Compare with the local copy below. Check removals in your current list. Missing games are only added if you choose to restore them.'}</p>
+      <p id="recovery-games"></p>
+      <div class="row">
+        <button class="btn" id="recover">{pt ? 'Recuperar ausentes' : 'Restore missing games'}</button>
+        <button class="btn ghost" id="keep">{pt ? 'Manter lista atual' : 'Keep current list'}</button>
+      </div>
+    </section>
+    <div class="tools">
+      <details id="link" hidden>
+        <summary>{t.libLink}</summary>
+        <div class="panel">
+          <p class="muted">{t.libLinkNote}</p>
+          <div class="row">
+            <input id="url" type="text" readonly aria-label={t.libLink} />
+            <button class="btn" type="button" id="copy" data-copied={t.copied}>{t.copyLink}</button>
+          </div>
+          <details id="disconnect-panel">
+            <summary>{pt ? 'Desconectar deste aparelho' : 'Disconnect this device'}</summary>
+            <p>{pt ? 'Guarde o link antes de desconectar. A lista continuará disponível pelo link e nos outros aparelhos.' : 'Save the link before disconnecting. Your list will still be available via the link and on other devices.'}</p>
+            <button id="disconnect" class="btn ghost">{pt ? 'Confirmar desconexão' : 'Confirm disconnect'}</button>
+          </details>
+        </div>
+      </details>
+      <details id="switcher" hidden>
+        <summary>{pt ? 'Outras bibliotecas' : 'Other libraries'}</summary>
+        <div class="panel" id="others"></div>
+      </details>
     </div>
-  </section>
+    <p id="unlisted" class="muted" hidden></p>
+  </div>
   <p id="empty" class="muted" set:html={t.libEmpty} />
-  <ul class="grid" id="list" hidden>
-    {arcadeGames.map((game) => <ArcadeCard game={game} />)}
-    {games.map((g) => <Card game={g} />)}
-  </ul>
+  <ul class="grid" id="list" hidden></ul>
+  <script is:inline type="application/json" id="library-index" set:html={JSON.stringify(entries).replaceAll('<', '\\u003c')}></script>
+  {Array.from(editorialCovers).map(id => <template id={'cover-' + id}><EditorialCover {id}/></template>)}
+  <template id="favorite">
+    <li class="card">
+      <a class="game-link"><span class="art"></span><strong class="game-title"></strong><span class="muted game-genre"></span></a>
+      <div class="actions">
+        <a class="btn" target="_blank" rel="noopener">{t.playExternal}</a>
+        <button class="btn ghost" type="button">{pt ? 'Remover' : 'Remove'}</button>
+      </div>
+    </li>
+  </template>
 </Base>
 
-<script is:inline>
-  // All cards are rendered; show only the saved ones. Re-runs when the library changes.
-  document.addEventListener('library', (e) => {
-    const { ids, key } = e.detail;
-    if (key) {
-      document.getElementById('url').value = `${location.origin}${location.pathname}#k=${key}`;
-      document.getElementById('link').hidden = false;
-    }
-    let n = 0;
-    document.querySelectorAll('#list > .card').forEach((c) => { c.hidden = !ids.includes(c.dataset.id); n += !c.hidden; });
-    document.getElementById('empty').hidden = n > 0;
-    document.getElementById('list').hidden = n === 0;
-  });
-  document.getElementById('copy').addEventListener('click', async (e) => {
-    const url = document.getElementById('url');
-    try { await navigator.clipboard.writeText(url.value); e.target.textContent = e.target.dataset.copied; }
-    catch { url.select(); }
-  });
-</script>
-
 <style>
-  .link { background: var(--card); border-radius: 14px; padding: 4px 18px 18px; margin: 8px 0 24px; box-shadow: 0 0 0 1px var(--line); max-width: 760px; }
-  .link p { max-width: 62ch; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .row input { flex: 1 1 260px; min-width: 0; font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .card { display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow-wrap:anywhere; min-width:0; }
+  .game-link { display:grid; gap:6px; align-content:start; flex:1; text-decoration:none; color:inherit; }
+  .game-link:hover { color:var(--coin); }
+  .art { display:grid; aspect-ratio:16/9; background:linear-gradient(130deg,var(--raise),#524795); border-radius:11px 11px 0 0; overflow:hidden; place-items:center; font:800 2rem var(--display); }
+  .art :global(.thumb) { border-radius:0; }
+  .game-title,.game-genre { padding-inline:10px; }
+  .game-title { font:750 1.13rem/1.15 var(--display); }
+  .game-genre { font-size:.875rem; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; padding:10px; }
+  .actions .btn { min-height:44px; padding:6px; flex:1 1 auto; font-size:.94rem; }
+  #disconnect-panel { margin-top:10px; }
+  .title { display:flex; align-items:center; flex-wrap:wrap; gap:6px 20px; margin:6px 0 10px; }
+  h1 { margin:0; }
+  .tools, .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .tools { gap:0 18px; margin-bottom:10px; }
+  @media(max-width:550px) {
+    #list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .tools { font-size:.94rem; }
+    .game-title { font-size:1rem; }
+  }
+  details[open] { flex-basis:100%; }
+  summary { color:var(--link); cursor:pointer; padding:8px 0; }
+  .panel { background:var(--card); padding:16px; border-radius:14px; border:1px solid var(--line); max-width:760px; margin:8px 0 16px; }
+  .panel h2 { margin:0; font-size:1.25rem; }
+  .panel p { margin:0 0 12px; }
+  .panel h2 + p { margin-top:10px; }
+  .row input { flex:1 1 260px; min-width:0; font:inherit; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); }
+  #others { display:grid; gap:8px; }
+  #others :global(button) { overflow-wrap:anywhere; text-align:left; justify-content:flex-start; }
+  #recovery-games { overflow-wrap:anywhere; color:var(--muted); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
 </style>

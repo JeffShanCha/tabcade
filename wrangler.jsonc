@@ -17,6 +17,10 @@
     // Only /api/* runs the Worker; every other path is served straight from ./dist.
     "run_worker_first": ["/api/*"]
   },
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "74101", "simple": { "limit": 120, "period": 60 } },
+    { "name": "TABLE_LIMIT", "namespace_id": "74102", "simple": { "limit": 10, "period": 60 } }
+  ],
   "d1_databases": [
     { "binding": "DB", "database_name": "tabcade", "database_id": "1cd33eb6-d799-43b0-8bdd-5402964e3c5e" }
   ]

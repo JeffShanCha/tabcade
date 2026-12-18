@@ -1,7 +1,9 @@
 ---
 // Game cover: the author's image (GIFs stay animated) or a generated cartridge label.
+import EditorialCover from './EditorialCover.astro';
 import { Image } from 'astro:assets';
 import type { Game } from '../games';
+import { editorialCovers } from '../games';
 import { genreLabel } from '../i18n';
 interface Props { game: Game; width: number; alt?: string }
 const { game: g, width, alt = '' } = Astro.props;
@@ -12,6 +14,8 @@ const hue = [...g.genre].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   ? g.cover.format === 'gif'
     ? <img class="thumb" src={g.cover.src} alt={alt} width={g.cover.width} height={g.cover.height} loading="lazy" decoding="async" />
     : <Image class="thumb" src={g.cover} alt={alt} width={width} />
+  : editorialCovers.has(g.id)
+  ? <EditorialCover id={g.id}/>
   : (
     <span class="thumb cart" style={`--h:${hue}`} aria-hidden="true">
       <span class="genre">{genreLabel(g.genre, Astro.currentLocale)}</span>
